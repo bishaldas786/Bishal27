@@ -141,8 +141,9 @@ main{position:relative;z-index:3;padding-left:var(--rail)}
 .wrap{max-width:var(--maxw);margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
 
 /* ═══ HERO ═══ */
-.hero{min-height:100svh;display:flex;align-items:center;padding:106px 0 60px}
-.hgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;width:100%}
+.hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:106px 0 70px}
+.field{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hgrid{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;width:100%}
 .kick{
   display:inline-flex;align-items:center;gap:9px;padding:7px 14px;border-radius:999px;margin-bottom:24px;
   background:var(--glass);border:1px solid var(--br);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -176,25 +177,20 @@ h1{margin:0;font-weight:400;line-height:.9;letter-spacing:-.035em;font-size:clam
 .btn.solid{background:var(--fg);color:var(--bg);border-color:transparent;box-shadow:0 14px 34px -14px rgba(0,0,0,.75)}
 .btn svg{width:15px;height:15px}
 
-.scene{perspective:1200px}
-.stage{
-  position:relative;border-radius:26px;overflow:hidden;background:#000;aspect-ratio:700/724;
-  border:1px solid var(--br);box-shadow:var(--sh);transition:transform .6s var(--e);
+.scene{position:relative}
+.charfloat{width:100%;height:auto;display:block;will-change:transform;
+  filter:drop-shadow(0 34px 64px rgba(0,0,0,.62))}
+html[data-theme="light"] .charfloat{filter:drop-shadow(0 28px 54px rgba(18,42,72,.3))}
+.hud{
+  position:absolute;left:var(--pad);bottom:26px;z-index:3;display:flex;align-items:center;gap:11px;
+  padding:9px 15px;border-radius:999px;background:var(--glass);border:1px solid var(--br);
+  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+  font-family:var(--mono);font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:var(--faint);
+  opacity:0;transform:translateY(8px);transition:opacity .9s var(--e) .8s,transform .9s var(--e) .8s;
 }
-.stage img{width:100%;height:100%;object-fit:cover;will-change:transform}
-.stage .veil{position:absolute;inset:0;background:radial-gradient(120% 92% at 68% 18%,transparent 36%,rgba(0,0,0,.62) 100%)}
-.stage .shine{
-  position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.15) 50%,transparent 62%);
-  transform:translateX(-120%);animation:shine 7.5s ease-in-out infinite;
-}
-@keyframes shine{0%,62%{transform:translateX(-120%)}86%,100%{transform:translateX(120%)}}
-.badge{
-  position:absolute;right:15px;bottom:15px;padding:7px 12px;border-radius:999px;
-  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.85);
-}
+.go .hud{opacity:1;transform:none}
+.hud b{font-size:13.5px;color:var(--fg);letter-spacing:.05em;font-variant-numeric:tabular-nums}
+.hud i{width:5px;height:5px;border-radius:50%;background:var(--spark);flex:none}
 .dive-hint{
   margin-top:30px;display:inline-flex;align-items:center;gap:11px;
   font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);
@@ -357,7 +353,7 @@ footer{
 
 @media(max-width:1000px){
   .hgrid{grid-template-columns:1fr;gap:34px}
-  .scene{max-width:430px;margin:0 auto;width:100%}
+  .scene{max-width:400px;margin:0 auto;width:100%}
   .aud{grid-template-columns:1fr}
   .sg{grid-template-columns:1fr 1fr}
   .minor{grid-template-columns:repeat(3,1fr)}
@@ -368,7 +364,9 @@ footer{
 @media(max-width:640px){
   :root{--rail:40px}
   .tick s{display:none}
-  .hero{padding:94px 0 42px;min-height:auto}
+  .hero{padding:92px 0 76px;min-height:auto}
+  .hud{left:50%;transform:translateX(-50%);bottom:18px}
+  .go .hud{transform:translateX(-50%)}
   .sg{grid-template-columns:1fr}
   .sg .card:first-child,.sg .card:last-child{grid-column:span 1}
   .minor{grid-template-columns:repeat(2,1fr)}
@@ -430,8 +428,9 @@ footer{
 <main id="top">
 
   <!-- ═══ SURFACE ═══ -->
-  <div class="hero wrap" data-depth="0 m" data-label="SURFACE">
-    <div class="hgrid">
+  <div class="hero" data-depth="0 m" data-label="SURFACE">
+    <canvas class="field" id="field" aria-hidden="true"></canvas>
+    <div class="hgrid wrap">
       <div>
         <span class="kick"><i class="ping"></i> AI researcher &amp; content creator</span>
         <h1>
@@ -455,14 +454,12 @@ footer{
       </div>
 
       <div class="scene">
-        <div class="stage" id="stage">
-          <img src="character.png" alt="Illustration of Bishal fishing, sitting on a browser window" id="charimg">
-          <div class="veil"></div>
-          <div class="shine"></div>
-          <span class="badge">Open for collabs</span>
-        </div>
+        <img class="charfloat" src="char-cut.png" id="charimg"
+             alt="Illustration of Bishal fishing from the edge of a browser window">
       </div>
     </div>
+
+    <div class="hud"><i></i>Signals caught<b id="caught">00</b></div>
   </div>
 
   <!-- ═══ CATCH 01 ═══ -->
@@ -716,7 +713,7 @@ footer{
   var hook = document.getElementById("hook"), meter = document.getElementById("meter");
   var lit = document.getElementById("lit"), veil = document.getElementById("depthveil"), rays = document.getElementById("rays");
   var big = document.querySelector(".bignum"), huge = document.getElementById("huge");
-  var stage = document.getElementById("stage"), img = document.getElementById("charimg");
+  var stage = document.querySelector(".scene"), img = document.getElementById("charimg");
   var tick = false;
 
   function frame(){
@@ -743,7 +740,7 @@ footer{
     if(img && stage && !reduce){
       var sr = stage.getBoundingClientRect();
       var k = (sr.top + sr.height/2 - window.innerHeight/2) / window.innerHeight;
-      img.style.transform = "translate3d(0," + (k * -26).toFixed(2) + "px,0) scale(1.07)";
+      img.style.transform = "translate3d(0," + (k * -30).toFixed(2) + "px,0)";
     }
     tick = false;
   }
@@ -790,6 +787,194 @@ footer{
     })(0);
   }
 
+
+  /* ══ THE CATCH FIELD — live hero scene ══
+     Dim drifting particles are the noise everyone scrolls past. A few bright
+     signals drift among them; the line from his rod hooks them and reels them
+     in, and the counter ticks up. The tagline, animated. ══ */
+  (function(){
+    var cv = document.getElementById("field");
+    var heroEl = document.querySelector(".hero");
+    var charEl = document.getElementById("charimg");
+    var outEl = document.getElementById("caught");
+    if(!cv || !heroEl || !charEl || !cv.getContext) return;
+    var ctx = cv.getContext("2d");
+
+    var W=0, H=0, DPR=1, dim=[], sig=[], rings=[], caught=0;
+    var hook={x:0,y:0}, rod={x:0,y:0};
+    var ptr={x:0,y:0,t:-1e9};
+    var onScreen=true, t0=performance.now(), raf=0;
+
+    function rnd(a,b){ return a + Math.random()*(b-a); }
+
+    function newSig(){
+      return { x:rnd(W*0.06,W*0.94), y:rnd(H*0.34,H*0.96), r:rnd(2.1,3.5),
+               vx:rnd(-0.22,0.22), vy:rnd(-0.15,0.15), ph:rnd(0,6.283),
+               hooked:false, t:0, ax:0, ay:0 };
+    }
+    function seed(){
+      var nd = W < 700 ? 55 : 150, ns = W < 700 ? 4 : 7;
+      dim.length = 0; sig.length = 0; rings.length = 0;
+      for(var i=0;i<nd;i++) dim.push({
+        x:rnd(0,W), y:rnd(0,H), r:rnd(0.5,1.7), v:rnd(0.05,0.22),
+        a:rnd(0.06,0.2), ph:rnd(0,6.283), w:rnd(0.3,1.4)
+      });
+      for(var j=0;j<ns;j++) sig.push(newSig());
+    }
+    function resize(){
+      var r = cv.getBoundingClientRect();
+      if(!r.width || !r.height) return;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width; H = r.height;
+      cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+      seed();
+      hook.x = W*0.34; hook.y = H*0.62;
+    }
+    function anchor(){
+      if(W < 1000){
+        /* stacked layout: the art sits below the fold, so the line drops
+           from the top-right of the field instead of from the rod tip */
+        rod.x = W*0.84; rod.y = H*0.05;
+        return;
+      }
+      var cr = cv.getBoundingClientRect(), ir = charEl.getBoundingClientRect();
+      rod.x = ir.left - cr.left + ir.width*0.012;
+      rod.y = ir.top  - cr.top  + ir.height*0.104;
+    }
+
+    heroEl.addEventListener("pointermove", function(e){
+      var r = cv.getBoundingClientRect();
+      ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.t = performance.now();
+    }, {passive:true});
+    heroEl.addEventListener("pointerdown", function(){
+      rings.push({x:hook.x, y:hook.y, t:0, max:62});
+    }, {passive:true});
+
+    function palette(){
+      var light = document.documentElement.dataset.theme === "light";
+      return light
+        ? { dim:"10,46,74", core:"#07293F", glow:"13,132,170", line:"rgba(10,38,60,.5)", ray:"255,255,255" }
+        : { dim:"186,220,255", core:"#F2FBFF", glow:"96,214,245", line:"rgba(235,248,255,.55)", ray:"150,205,255" };
+    }
+
+    function draw(now){
+      raf = 0;
+      var ms = (now - t0)/1000;
+      var P = palette();
+      anchor();
+      ctx.clearRect(0,0,W,H);
+
+      /* light pools near the surface */
+      for(var c=0;c<3;c++){
+        var cx = W*(0.18 + 0.31*c) + Math.sin(ms*0.19 + c*1.7)*W*0.05;
+        var g = ctx.createRadialGradient(cx, -H*0.12, 0, cx, -H*0.12, H*0.82);
+        g.addColorStop(0, "rgba("+P.ray+",0.10)");
+        g.addColorStop(1, "rgba("+P.ray+",0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0,0,W,H);
+      }
+
+      /* the noise */
+      for(var i=0;i<dim.length;i++){
+        var d = dim[i];
+        d.y -= d.v; d.ph += 0.009;
+        if(d.y < -6){ d.y = H + 6; d.x = rnd(0,W); }
+        ctx.globalAlpha = d.a;
+        ctx.fillStyle = "rgba("+P.dim+",1)";
+        ctx.beginPath();
+        ctx.arc(d.x + Math.sin(d.ph)*d.w*5, d.y, d.r, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      /* where the hook wants to be */
+      var tx, ty;
+      if(now - ptr.t < 2200){ tx = ptr.x; ty = ptr.y; }
+      else {
+        tx = W*(0.34 + 0.2*Math.sin(ms*0.33));
+        ty = H*(0.62 + 0.15*Math.sin(ms*0.47 + 1.3));
+      }
+      ty = Math.min(Math.max(ty, rod.y + 70), H - 14);
+      hook.x += (tx - hook.x)*0.055;
+      hook.y += (ty - hook.y)*0.055;
+
+      /* signals */
+      for(var k=0;k<sig.length;k++){
+        var sgl = sig[k];
+        if(!sgl.hooked){
+          sgl.x += sgl.vx; sgl.y += sgl.vy; sgl.ph += 0.03;
+          if(sgl.x < W*0.04 || sgl.x > W*0.96) sgl.vx *= -1;
+          if(sgl.y < H*0.26 || sgl.y > H*0.97) sgl.vy *= -1;
+          var dx = sgl.x - hook.x, dy = sgl.y - hook.y;
+          if(dx*dx + dy*dy < 4900){ sgl.hooked = true; sgl.t = 0; sgl.ax = sgl.x; sgl.ay = sgl.y; }
+        } else {
+          sgl.t = Math.min(1, sgl.t + 0.016);
+          var e = sgl.t*sgl.t*(3 - 2*sgl.t);
+          sgl.x = sgl.ax + (rod.x - sgl.ax)*e;
+          sgl.y = sgl.ay + (rod.y - sgl.ay)*e - Math.sin(e*Math.PI)*22;
+          if(sgl.t >= 1){
+            rings.push({x:rod.x, y:rod.y, t:0, max:46});
+            caught++;
+            if(outEl) outEl.textContent = caught < 10 ? "0"+caught : ""+caught;
+            sig[k] = newSig();
+            continue;
+          }
+        }
+        var pulse = 0.72 + 0.28*Math.sin(sgl.ph);
+        var rg = ctx.createRadialGradient(sgl.x, sgl.y, 0, sgl.x, sgl.y, sgl.r*7);
+        rg.addColorStop(0, "rgba("+P.glow+","+(0.5*pulse).toFixed(3)+")");
+        rg.addColorStop(1, "rgba("+P.glow+",0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(sgl.x, sgl.y, sgl.r*7, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = P.core;
+        ctx.beginPath(); ctx.arc(sgl.x, sgl.y, sgl.r*pulse, 0, 6.2832); ctx.fill();
+      }
+
+      /* the line, with a little sag */
+      ctx.strokeStyle = P.line; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rod.x, rod.y);
+      ctx.quadraticCurveTo((rod.x+hook.x)/2 - 16, (rod.y+hook.y)/2 + 26, hook.x, hook.y);
+      ctx.stroke();
+
+      /* the hook */
+      ctx.lineWidth = 1.8; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(hook.x - 5, hook.y + 5, 5.4, -0.5, 3.2);
+      ctx.stroke();
+      ctx.lineCap = "butt";
+
+      /* rings */
+      for(var r2=rings.length-1; r2>=0; r2--){
+        var ring = rings[r2];
+        ring.t += 0.028;
+        if(ring.t >= 1){ rings.splice(r2,1); continue; }
+        ctx.globalAlpha = (1 - ring.t)*0.75;
+        ctx.strokeStyle = "rgba("+P.glow+",1)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.t*ring.max, 0, 6.2832); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      if(onScreen && !document.hidden) raf = requestAnimationFrame(draw);
+    }
+
+    function start(){ if(!raf && onScreen && !document.hidden) raf = requestAnimationFrame(draw); }
+    function stop(){ if(raf){ cancelAnimationFrame(raf); raf = 0; } }
+
+    resize();
+    window.addEventListener("resize", function(){ resize(); anchor(); });
+    document.addEventListener("visibilitychange", function(){ document.hidden ? stop() : start(); });
+    new IntersectionObserver(function(es){
+      onScreen = es[0].isIntersecting;
+      onScreen ? start() : stop();
+    },{threshold:0}).observe(heroEl);
+
+    if(reduce){ anchor(); draw(performance.now()); stop(); }
+    else { if(charEl.complete) start(); else charEl.addEventListener("load", function(){ resize(); start(); }); start(); }
+  })();
+
   /* ── magnetic buttons + 3D tilt + ripple cursor ── */
   if(fine && !reduce){
     document.querySelectorAll(".mag").forEach(function(el){
@@ -800,7 +985,7 @@ footer{
       });
       el.addEventListener("pointerleave", function(){ el.style.transform = ""; });
     });
-    document.querySelectorAll("#stage,.card,.sv,.vc").forEach(function(el){
+    document.querySelectorAll(".card,.sv,.vc").forEach(function(el){
       var amt = el.id === "stage" ? 6 : 4;
       el.addEventListener("pointermove", function(ev){
         var r = el.getBoundingClientRect();
