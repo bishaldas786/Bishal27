@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { world, waterline, horizon, clamp, lerp, range, smooth } from "@/lib/world";
+import { world, waterline, horizon, syncFlat, clamp, lerp, range, smooth } from "@/lib/world";
 
 /*
   The 2D layer on top of the lake: the rest of the rod (the illustration cuts
@@ -218,7 +218,8 @@ export default function Fx() {
     };
 
     const frame = (now: number) => {
-      if (world.paused) { last = now; raf = requestAnimationFrame(frame); return; }
+      syncFlat(now);
+      if (world.paused || world.covered) { last = now; raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const time = (now - t0) / 1000;

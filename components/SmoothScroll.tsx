@@ -8,6 +8,7 @@ import { gsap, ScrollTrigger, prefersReduced, finePointer, FLAT } from "@/lib/gs
    their native momentum, and nothing ever snaps or steals the scroll. */
 export default function SmoothScroll() {
   useEffect(() => {
+    let busyUntil = 0; // a smooth scroll we started is still travelling
     const goTo = (hash: string, lenis?: Lenis) => {
       const el = document.querySelector(hash);
       if (!el) return false;
@@ -15,6 +16,7 @@ export default function SmoothScroll() {
       // a pinned section is measured by its spacer, so we land at the start of the pin, not its end
       const box = (el.parentElement?.classList.contains("pin-spacer") ? el.parentElement : el) as HTMLElement;
       const y = target === "end" ? document.documentElement.scrollHeight - window.innerHeight : box.getBoundingClientRect().top + window.scrollY;
+      busyUntil = performance.now() + 1600;
       if (lenis) lenis.scrollTo(y, { duration: 1.6 });
       else window.scrollTo({ top: y, behavior: prefersReduced() ? "auto" : "smooth" });
       return true;
@@ -59,17 +61,24 @@ export default function SmoothScroll() {
     // when content changes height (an accordion opens, fonts swap), re-measure every
     // trigger so the chapters below stay where the scroll expects them
     const main = document.getElementById("main");
-    let lastH = main?.offsetHeight ?? 0, rt = 0;
+    let lastH = main?.offsetHeight ?? 0, rt = 0, lastScroll = 0;
+    const onScroll = () => { lastScroll = performance.now(); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const remeasure = () => {
+      // a refresh restores the scroll position, which would cut a smooth scroll short: wait for it to settle
+      const now = performance.now();
+      if (now < busyUntil || now - lastScroll < 200) { rt = window.setTimeout(remeasure, 200); return; }
+      const h = main!.offsetHeight;
+      if (Math.abs(h - lastH) > 2) { lastH = h; ScrollTrigger.refresh(); lastH = main!.offsetHeight; }
+    };
     const ro = main ? new ResizeObserver(() => {
       clearTimeout(rt);
-      rt = window.setTimeout(() => {
-        const h = main.offsetHeight;
-        if (Math.abs(h - lastH) > 2) { lastH = h; ScrollTrigger.refresh(); lastH = main.offsetHeight; }
-      }, 180);
+      rt = window.setTimeout(remeasure, 180);
     }) : null;
     ro?.observe(main!);
     return () => {
       ro?.disconnect();
+      window.removeEventListener("scroll", onScroll);
       clearTimeout(rt);
       document.removeEventListener("click", onClick);
       document.removeEventListener("b:lock", lock);

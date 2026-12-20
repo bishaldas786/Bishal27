@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { world, waterline, horizon, lerp, clamp } from "@/lib/world";
+import { world, waterline, horizon, syncFlat, lerp, clamp } from "@/lib/world";
 
 /*
   The whole lake is one fragment shader: sky, ink-contoured clouds, two ridges,
@@ -306,7 +306,9 @@ export default function World({ preset }: { preset?: WorldPreset }) {
     let lastY = window.scrollY;
 
     const frame = (now: number) => {
-      if (world.paused) { last = now; raf = requestAnimationFrame(frame); return; }
+      syncFlat(now);
+      if (world.covered) sunS = world.rise > 0 ? 1 : 0; // the sunset is already set when it comes into view
+      if (world.paused || world.covered) { last = now; raf = requestAnimationFrame(frame); return; }
       const dt = now - last;
       last = now;
       acc += dt;

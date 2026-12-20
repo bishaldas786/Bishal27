@@ -874,3 +874,37 @@ html[data-theme="dark"] .pg-aura i { opacity: 0.22; }
   :root { --g-bg: rgba(250, 246, 238, 0.9); }
   html[data-theme="dark"], .deep, html.is-deep .hd, .menu, .pl-ui { --g-bg: rgba(12, 20, 26, 0.88); }
 }
+
+/* ═════════════════ flat page: black & white ═════════════════
+   The lake is only the first screen and the sunset only the last one. Everything
+   between is plain paper and ink, in both themes, with no accent colour. */
+:root {
+  --paper: #f6f6f4; --paper-2: #ebebe8; --ink: #0d0d0d; --ink-soft: #363636; --mute: #6b6b6b; --rule: rgba(13, 13, 13, 0.13);
+}
+html[data-theme="dark"] {
+  --paper: #0a0a0a; --paper-2: #151515; --ink: #efefef; --ink-soft: #c9c9c9; --mute: #8b8b8b; --rule: rgba(239, 239, 239, 0.13);
+}
+html.flat .deep, .pg {
+  --deep-fg: var(--ink); --deep-mute: var(--mute); --deep-rule: var(--rule);
+  --deep-dot: color-mix(in srgb, var(--ink) 18%, transparent);
+  --deep-btn-fg: var(--paper); --brief-bg: var(--paper-2); --deep-panel: var(--paper-2);
+  --signal: var(--ink); --signal-ink: var(--paper);
+  --g-bg: color-mix(in srgb, var(--paper-2) 55%, transparent);
+  --g-bg-strong: color-mix(in srgb, var(--paper) 92%, transparent);
+  --g-edge: transparent; --g-line: var(--rule); --g-shadow: none;
+}
+html.flat .deep { position: relative; z-index: 3; background: var(--paper); color: var(--ink); }
+html.flat .deep + .deep { border-top: 1px solid var(--rule); }
+html.flat .deep .wrap { padding-left: var(--gutter); }
+html.flat .deep .pl { --signal: #ffffff; --signal-ink: #0d0d0d; }
+html.flat .deep .aud-ring { fill: color-mix(in srgb, var(--ink) 10%, transparent); }
+html.flat .deep .kicker { color: var(--mute); }
+@media (max-width: 900px) { html.flat .deep .reel-stage { margin: 0 calc(var(--gutter) * -1); } }
+/* header, menu, cursor and pages: ink only */
+.hd { --signal: var(--hd-fg); --signal-ink: var(--hd-bg); }
+.menu { --signal: #ffffff; --signal-ink: #0d0d0d; }
+.cur-dot, .cur-ring { --signal: var(--ink); --signal-ink: var(--paper); }
+.pg-aura { display: none; }
+.pg-bar { background: var(--ink); }
+html.flat .rf > .rf-src { position: static; }
+html.flat .deep .aud-land circle { fill: color-mix(in srgb, var(--ink) 26%, transparent); }

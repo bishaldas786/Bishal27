@@ -245,14 +245,15 @@ export default function Reel() {
       if (reduced) { setLive(0); return; } // reduced motion: nothing autoplays; every film waits for its play button
       if (noPin()) {
         // flat page: the films sit one under another and each plays while it's mostly on screen
-        const vis = new Map<number, boolean>();
+        const vis = new Map<number, number>();
         const obs = new IntersectionObserver((es) => {
-          es.forEach((e) => vis.set(Number((e.target as HTMLElement).dataset.i), e.intersectionRatio >= 0.5));
-          let mask = 0, first = -1;
-          vis.forEach((v, i) => { if (v) { mask |= 1 << i; if (first < 0 || i < first) first = i; } });
+          es.forEach((e) => vis.set(Number((e.target as HTMLElement).dataset.i), e.intersectionRatio));
+          // the most visible film is the current one and always plays; any other plays while it's half on screen
+          let mask = 0, best = -1, bestR = 0.2;
+          vis.forEach((r, i) => { if (r >= 0.5) mask |= 1 << i; if (r > bestR) { bestR = r; best = i; } });
+          if (best >= 0) { mask |= 1 << best; setActive(best); }
           setLive(mask);
-          if (first >= 0) setActive(first);
-        }, { threshold: [0, 0.5, 1] });
+        }, { threshold: [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1] });
         q(".reel-pane").forEach((p: Element, i: number) => { (p as HTMLElement).dataset.i = String(i); obs.observe(p); });
         return () => obs.disconnect();
       }

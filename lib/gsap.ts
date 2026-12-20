@@ -11,8 +11,8 @@ export { gsap, ScrollTrigger };
 
 export const prefersReduced = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** The site scrolls like a normal page: no pinned chapters, no scrubbed scenes, no smooth-scroll. */
-export const FLAT = true;
+import { FLAT } from "./world";
+export { FLAT };
 /** Lay chapters out one after another instead of pinning them (flat site, or reduced motion). */
 export const noPin = () => FLAT || prefersReduced();
 export const finePointer = () =>

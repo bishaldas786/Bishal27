@@ -2,11 +2,18 @@
 // into the camera state in `world`. Keeping a single writer means jumping around
 // the page (menu links, refresh mid-page, scrolling backwards) can never leave
 // the lake in a mixed-up state.
-import { world, range, lerp } from "./world";
+import { world, range, lerp, FLAT } from "./world";
 
 export const prog = { hero: 0, deep: 0, ascend: 0, contact: 0 };
 
 export function direct() {
+  if (FLAT) {
+    // no dive: the lake stays at the surface; once the paper sections cover the
+    // screen (halfway down) it quietly turns into the sunset for the last screen
+    world.zoom = world.cast = world.dive = world.depth = world.hook = 0;
+    world.rise = prog.deep > 0.5 ? 1 : 0;
+    return;
+  }
   const h = prog.hero;
   world.zoom = range(h, 0, 0.5);
   world.cast = range(h, 0.38, 0.66);
