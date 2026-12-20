@@ -38,6 +38,7 @@ export default function PageShell({ current, kicker, title, lede, children }: {
   return (
     <>
       <div className="pg-bar" ref={bar} aria-hidden="true" />
+      <div className="pg-aura" aria-hidden="true"><i /><i /><i /></div>
       <div className="grain" aria-hidden="true" />
       <SmoothScroll />
       <Header current={current} />

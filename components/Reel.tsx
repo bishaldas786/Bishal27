@@ -11,6 +11,8 @@ import { films } from "@/lib/data";
   track, so the sound control says so instead of pretending.
 */
 
+const PIN = 2.6; // screens of scroll the reel stays pinned for
+
 const fmt = (t: number) => (isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00");
 
 function hasAudio(v: HTMLVideoElement) {
@@ -18,37 +20,81 @@ function hasAudio(v: HTMLVideoElement) {
   return Boolean(a.mozHasAudio || (a.webkitAudioDecodedByteCount ?? 0) > 0 || (a.audioTracks && a.audioTracks.length));
 }
 
-export function Player({ index, active, onReady }: { index: number; active: boolean; onReady?: () => void }) {
+export function Player({ index, active, warm = true, onReady }: { index: number; active: boolean; warm?: boolean; onReady?: () => void }) {
   const f = films[index];
   const v = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
-  const [t, setT] = useState(0);
+  const [t, setT] = useState(0); // whole seconds, for the label only
+  const seekEl = useRef<HTMLInputElement>(null);
+  const dragging = useRef(false);
   const [dur, setDur] = useState(0);
   const [audio, setAudio] = useState<boolean | null>(null);
   const [muted, setMuted] = useState(true);
   const userPaused = useRef(false);
 
+  // a film that comes back on screen starts from its first frame
+  const wasActive = useRef(false);
   useEffect(() => {
     const el = v.current!;
-    if (active && !userPaused.current) {
-      el.play().catch(() => {});
-    } else if (!active) el.pause();
+    if (active && !wasActive.current) {
+      userPaused.current = false;
+      if (el.currentTime > 0.05 && el.readyState >= 1) el.currentTime = 0;
+    }
+    wasActive.current = active;
+    if (active && !userPaused.current) el.play().catch(() => {});
+    else if (!active) el.pause();
   }, [active]);
+
+  // fetch the whole file before it's needed, so a switch never waits on the network
+  useEffect(() => {
+    const el = v.current!;
+    if (!warm || el.preload === "auto") return;
+    el.preload = "auto";
+    if (el.readyState < 3 && el.paused) el.load();
+  }, [warm]);
+
+  // the progress line follows every decoded frame, not the 4-per-second timeupdate
+  useEffect(() => {
+    const el = v.current as HTMLVideoElement & {
+      requestVideoFrameCallback?: (cb: () => void) => number;
+      cancelVideoFrameCallback?: (id: number) => void;
+    };
+    const rvfc = typeof el.requestVideoFrameCallback === "function";
+    let id = 0, alive = true, lastSec = -1;
+    const paint = () => {
+      if (!alive) return;
+      const d = el.duration || 0;
+      if (!dragging.current && seekEl.current && d) {
+        seekEl.current.value = String(el.currentTime);
+        seekEl.current.style.setProperty("--p", String(el.currentTime / d));
+      }
+      const sec = Math.floor(el.currentTime);
+      if (sec !== lastSec) { lastSec = sec; setT(sec); }
+      id = rvfc ? el.requestVideoFrameCallback!(paint) : requestAnimationFrame(paint);
+    };
+    const start = () => { if (rvfc) el.cancelVideoFrameCallback?.(id); else cancelAnimationFrame(id); paint(); };
+    el.addEventListener("play", start);
+    el.addEventListener("seeked", paint);
+    if (!el.paused) start();
+    return () => {
+      alive = false;
+      el.removeEventListener("play", start);
+      el.removeEventListener("seeked", paint);
+      if (rvfc) el.cancelVideoFrameCallback?.(id); else cancelAnimationFrame(id);
+    };
+  }, []);
 
   useEffect(() => {
     const el = v.current!;
-    const up = () => setT(el.currentTime);
     const meta = () => { setDur(el.duration); onReady?.(); };
     const pl = () => { setPlaying(true); setTimeout(() => setAudio(hasAudio(el)), 600); };
     const pa = () => setPlaying(false);
-    el.addEventListener("timeupdate", up);
     el.addEventListener("loadedmetadata", meta);
     el.addEventListener("play", pl);
     el.addEventListener("pause", pa);
     if (el.readyState >= 1) meta(); // metadata can land before hydration
     return () => {
-      el.removeEventListener("timeupdate", up);
       el.removeEventListener("loadedmetadata", meta);
       el.removeEventListener("play", pl);
       el.removeEventListener("pause", pa);
@@ -60,7 +106,25 @@ export function Player({ index, active, onReady }: { index: number; active: bool
     if (el.paused) { userPaused.current = false; el.play().catch(() => {}); }
     else { userPaused.current = true; el.pause(); }
   };
-  const seek = (val: number) => { const el = v.current!; el.currentTime = val; setT(val); };
+  // scrubbing: one seek per frame at most, fastSeek where the browser has it
+  const pendingSeek = useRef<number | null>(null);
+  const seek = (val: number) => {
+    const el = v.current as HTMLVideoElement & { fastSeek?: (t: number) => void };
+    seekEl.current?.style.setProperty("--p", String(el.duration ? val / el.duration : 0));
+    setT(Math.floor(val));
+    if (pendingSeek.current !== null) { pendingSeek.current = val; return; }
+    pendingSeek.current = val;
+    requestAnimationFrame(() => {
+      const to = pendingSeek.current!;
+      pendingSeek.current = null;
+      if (dragging.current && el.fastSeek) el.fastSeek(to); else el.currentTime = to;
+    });
+  };
+  const endDrag = () => {
+    dragging.current = false;
+    const el = v.current!;
+    if (seekEl.current) el.currentTime = Number(seekEl.current.value); // land on the exact frame
+  };
   const full = () => {
     const el = box.current as HTMLDivElement & { webkitRequestFullscreen?: () => void };
     const vid = v.current as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
@@ -85,7 +149,7 @@ export function Player({ index, active, onReady }: { index: number; active: bool
 
   return (
     <div ref={box} className={`pl ${f.h > f.w ? "pl--v" : ""} ${playing ? "is-playing" : ""}`} data-cursor={playing ? "Pause" : "Play"}>
-      <video ref={v} src={f.src} poster={f.poster} muted playsInline loop preload={index === 0 ? "auto" : "metadata"} width={f.w} height={f.h}
+      <video ref={v} src={f.src} poster={f.poster} muted playsInline loop preload="metadata" width={f.w} height={f.h} disableRemotePlayback
         onClick={toggle} aria-label={`${f.title}, ${f.kind}`} />
       <div className="pl-ui" data-cursor="">
         <button type="button" className="pl-b" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
@@ -96,8 +160,10 @@ export function Player({ index, active, onReady }: { index: number; active: bool
           )}
         </button>
         <span className="pl-t mono">{fmt(t)} / {dur ? fmt(dur) : f.duration}</span>
-        <input className="pl-seek" type="range" min={0} max={dur || 1} step={0.01} value={t} onChange={(e) => seek(Number(e.target.value))}
-          aria-label="Seek" style={{ ["--p" as string]: dur ? t / dur : 0 }} />
+        <input ref={seekEl} className="pl-seek" type="range" min={0} max={dur || 1} step={0.01} defaultValue={0}
+          onPointerDown={() => { dragging.current = true; }} onPointerUp={endDrag} onPointerCancel={endDrag}
+          onInput={(e) => seek(Number((e.target as HTMLInputElement).value))}
+          aria-label="Seek" aria-valuetext={`${fmt(t)} of ${dur ? fmt(dur) : f.duration}`} />
         <button type="button" className="pl-b pl-snd" onClick={sound} disabled={!audio} aria-label={audio ? (muted ? "Sound on" : "Sound off") : "This cut has no audio"}
           title={audio ? undefined : "Silent cut — sound is added per brief"}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -119,6 +185,8 @@ export default function Reel() {
   const activeRef = useRef(0);
   activeRef.current = active;
   const [inView, setInView] = useState(false);
+  const [warm, setWarm] = useState(false);
+  const [live, setLive] = useState(1); // bitmask: films allowed to play (both during a wipe)
   const st = useRef<ScrollTrigger | null>(null);
   const prev = useRef<HTMLDivElement>(null);
   const prevV = useRef<HTMLVideoElement>(null);
@@ -128,17 +196,30 @@ export default function Reel() {
     const reduced = prefersReduced();
     const q = gsap.utils.selector(el);
     const ctx = gsap.context(() => {
-      const io = ScrollTrigger.create({ trigger: el, start: "top 60%", end: "bottom 40%", onToggle: (s) => setInView(s.isActive) });
-      if (reduced) return;
+      // "on screen" has to span the whole pin, not just the section's own height
+      const io = ScrollTrigger.create({
+        trigger: el, start: "top 60%",
+        end: () => "+=" + (el.offsetHeight + window.innerHeight * 0.2 + (reduced ? 0 : window.innerHeight * PIN)),
+        onToggle: (s) => setInView(s.isActive),
+      });
+      // start pulling every film down while the reel is still a few screens away
+      ScrollTrigger.create({ trigger: el, start: "top 300%", once: true, onEnter: () => setWarm(true) });
+      if (reduced) { setLive(0); return; } // reduced motion: nothing autoplays; every film waits for its play button
       const panes = q(".reel-pane");
+      const inner = q(".reel-pane-in");
       const titles = q(".reel-title");
-      gsap.set(panes.slice(1), { clipPath: "inset(100% 0% 0% 0%)" });
+      // the wipe is a transform mask (pane slides up, its content counter-slides),
+      // so the compositor moves it and the playing video never repaints
+      gsap.set(panes.slice(1), { yPercent: 100 });
+      gsap.set(inner.slice(1), { yPercent: -100, scale: 1.12 });
       gsap.set(titles.slice(1), { yPercent: 110 });
       const tl = gsap.timeline({ defaults: { ease: "none" } });
       for (let i = 1; i < panes.length; i++) {
         const at = i - 0.35;
-        tl.to(panes[i], { clipPath: "inset(0% 0% 0% 0%)", duration: 0.35, ease: "power2.inOut" }, at)
-          .to(panes[i - 1], { scale: 0.92, opacity: 0.4, duration: 0.35, ease: "power2.inOut" }, at)
+        tl.to(panes[i], { yPercent: 0, duration: 0.35, ease: "power3.inOut" }, at)
+          .to(inner[i], { yPercent: 0, duration: 0.35, ease: "power3.inOut" }, at)
+          .to(inner[i], { scale: 1, duration: 0.5, ease: "power2.out" }, at)
+          .to(inner[i - 1], { scale: 0.94, yPercent: -6, opacity: 0.35, duration: 0.35, ease: "power3.inOut" }, at)
           .to(titles[i - 1], { yPercent: -110, duration: 0.25, ease: "power2.in" }, at)
           .to(titles[i], { yPercent: 0, duration: 0.3, ease: "power3.out" }, at + 0.1);
       }
@@ -146,13 +227,20 @@ export default function Reel() {
       st.current = ScrollTrigger.create({
         trigger: el,
         start: "top top",
-        end: () => "+=" + window.innerHeight * 2.6,
+        end: () => "+=" + window.innerHeight * PIN,
         pin: true,
         scrub: 0.5,
         animation: tl,
         onUpdate: (s) => {
           const time = s.progress * tl.duration();
           setActive(Math.max(0, Math.min(films.length - 1, Math.floor(time + 0.175))));
+          // the incoming film plays from the first pixel of its wipe; the outgoing one until it's covered
+          let mask = 0;
+          for (let i = 0; i < films.length; i++) {
+            const from = i === 0 ? -1 : i - 0.36, to = i === films.length - 1 ? 1e9 : i + 1;
+            if (time > from && time < to) mask |= 1 << i;
+          }
+          setLive(mask);
           el.style.setProperty("--rp", String(s.progress));
         },
       });
@@ -229,7 +317,9 @@ export default function Reel() {
         <div className="reel-stage">
           {films.map((f, i) => (
             <div key={f.id} className={`reel-pane ${i === active ? "is-on" : ""}`} style={{ zIndex: i + 1 }}>
-              <Player index={i} active={inView && i === active} />
+              <div className="reel-pane-in">
+                <Player index={i} active={inView && (live & (1 << i)) !== 0} warm={warm || i === 0} />
+              </div>
             </div>
           ))}
         </div>
