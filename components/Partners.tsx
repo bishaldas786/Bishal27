@@ -50,7 +50,7 @@ export function PartnerList() {
               <span className="mono ptn-n">{String(i + 1).padStart(2, "0")}</span>
               <img className="ptn-logo" src={p.logo} alt="" width={40} height={40} loading="lazy" />
               <span className="ptn-name serif">{p.name}</span>
-              <span className="ptn-bio">{p.bio}</span>
+              {p.bio && <span className="ptn-bio">{p.bio}</span>}
               <span className="ptn-h mono">@{p.handle} ↗</span>
             </a>
           </li>

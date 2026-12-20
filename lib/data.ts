@@ -228,6 +228,8 @@ export const partners = [
   { name: "Lutheos", handle: "uselutheos", logo: "/logos/uselutheos.webp", bio: "Abliterated AI, without the refusals." },
   { name: "Refuseless", handle: "refuselessai", logo: "/logos/refuselessai.webp", bio: "Abliterated models through an OpenAI-compatible API." },
   { name: "Ima Studio", handle: "ImaStudio_AI1", logo: "/logos/imastudio_ai1.webp", bio: "A next-gen AI video and media agent." },
+  { name: "Silk Compute", handle: "silkcompute", logo: "/logos/silkcompute.webp", bio: "An abliterated AI API serving uncensored Kimi, DeepSeek, GLM and more for agents." },
+  { name: "Backdrop", handle: "meetbackdrop", logo: "/logos/meetbackdrop.webp", bio: "" },
 ];
 
 export const roles = [
