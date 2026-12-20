@@ -278,21 +278,20 @@ export default function World({ preset }: { preset?: WorldPreset }) {
     // render below device resolution and let the browser upscale; adapt if frames run long
     let scale = small ? 0.55 : Math.min(window.devicePixelRatio || 1, 1.5) * 0.8;
     let w = 0, h = 0;
-    let vw = 0, vh = 0;
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const resize = (e?: Event) => {
-      // a phone's URL bar sliding in or out only nudges the height: keep the buffer
-      // (reallocating it clears the frame and the whole lake blinks)
-      if (e && coarse && window.innerWidth === vw && Math.abs(window.innerHeight - vh) < 160) return;
-      vw = window.innerWidth; vh = window.innerHeight;
-      w = Math.max(2, Math.round(vw * scale));
-      h = Math.max(2, Math.round(vh * scale));
+    // The buffer always matches the viewport (a stretched one puts the horizon in the
+    // wrong place when a phone's URL bar slides). It's resized inside the frame, right
+    // before drawing, so the cleared buffer is never shown.
+    let pending = false;
+    const resize = () => {
+      w = Math.max(2, Math.round(window.innerWidth * scale));
+      h = Math.max(2, Math.round(window.innerHeight * scale));
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
     };
     resize();
-    window.addEventListener("resize", resize);
+    const onResize = () => { pending = true; };
+    window.addEventListener("resize", onResize);
 
     let mx = 0, my = 0;
     const onMove = (e: PointerEvent) => {
@@ -309,6 +308,7 @@ export default function World({ preset }: { preset?: WorldPreset }) {
       syncFlat(now);
       if (world.covered) sunS = world.rise > 0 ? 1 : 0; // the sunset is already set when it comes into view
       if (world.paused || world.covered) { last = now; raf = requestAnimationFrame(frame); return; }
+      if (pending || Math.round(window.innerHeight * scale) !== h || Math.round(window.innerWidth * scale) !== w) { pending = false; resize(); }
       const dt = now - last;
       last = now;
       acc += dt;
@@ -354,7 +354,7 @@ export default function World({ preset }: { preset?: WorldPreset }) {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onMove);
     };
   }, [preset]);

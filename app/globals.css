@@ -1014,3 +1014,6 @@ html.hd-solid .hd { background: color-mix(in srgb, var(--paper) 80%, transparent
 html.reduced [data-rv], html.reduced .sx-h[data-rv] > span { opacity: 1; transform: none; transition: none; }
 /* the sunset figure holds still (its sway left the sky unpainted on some GPUs) */
 .chr--sunset .chr-fig { animation: none; }
+/* partners: logos in their own colours */
+.cl-row img { filter: none; box-shadow: 0 0 0 1px var(--rule); background: #fff; }
+.cl-row a { opacity: 0.85; }

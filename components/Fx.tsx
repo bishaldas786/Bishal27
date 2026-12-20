@@ -39,9 +39,10 @@ export default function Fx() {
     const root = document.documentElement;
     const reduced = world.reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, dpr = 1;
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const resize = (e?: Event) => {
-      if (e && coarse && window.innerWidth === W && Math.abs(window.innerHeight - H) < 160) return;
+    // drawn in CSS pixels at the viewport's real size, resized inside the frame right
+    // before drawing (a stretched canvas would pull the rod away from the figure)
+    let pending = false;
+    const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
@@ -49,7 +50,8 @@ export default function Fx() {
       cv.height = Math.round(H * dpr);
     };
     resize();
-    window.addEventListener("resize", resize);
+    const onResize = () => { pending = true; };
+    window.addEventListener("resize", onResize);
 
     let ink = "21,23,27";
     const readInk = () => {
@@ -96,7 +98,7 @@ export default function Fx() {
     }));
     const motes = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, ph: Math.random() * 6 }));
 
-    let biteT = -1;
+    let biteT = -1, lastShift = 0;
     let lastRip = 0, lastLegRip = 0, raf = 0;
     const t0 = performance.now();
     let last = t0;
@@ -220,6 +222,7 @@ export default function Fx() {
     const frame = (now: number) => {
       syncFlat(now);
       if (world.paused || world.covered) { last = now; raf = requestAnimationFrame(frame); return; }
+      if (pending || window.innerWidth !== W || window.innerHeight !== H) { pending = false; resize(); }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const time = (now - t0) / 1000;
@@ -283,6 +286,14 @@ export default function Fx() {
       // on a phone the sunset copy fills the top; the bobber sits low, under the buttons
       const restY = sunsetMode && W <= 800 ? Math.max(horY + 30, H * 0.8) : horY + (H - horY) * (sunsetMode ? 0.36 : 0.42);
       if (bob.x < 0) { bob.x = restX; bob.y = restY; }
+      // the lake scrolls with the page: carry the float and its rings with it, no lag
+      const dShift = (world.shift - lastShift) * H;
+      lastShift = world.shift;
+      if (dShift && bob.x >= 0 && Math.abs(dShift) < H) {
+        bob.y -= dShift;
+        ripples.forEach((r) => { r.y -= dShift; });
+        if (castAnim) { castAnim.from.y -= dShift; castAnim.to.y -= dShift; }
+      }
 
       let target: P = { x: restX, y: restY };
       const heroLive = !sunsetMode && world.dive < 0.05 && world.cast < 0.05;
@@ -458,7 +469,7 @@ export default function Fx() {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("b:cast", onCast);
       document.removeEventListener("pointerleave", onLeave);

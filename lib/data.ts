@@ -219,8 +219,8 @@ export const partners = [
 ];
 
 export const roles = [
-  { role: "Affiliate", org: "AlphaX" },
-  { role: "Ambassador", org: "Glider" },
+  { role: "Affiliate", org: "AlphaX", handle: "AlphaX_DEX", logo: "/logos/alphax_dex.webp" },
+  { role: "Ambassador", org: "Glider", handle: "glider__", logo: "/logos/glider.webp" },
 ];
 
 export const pages = [
