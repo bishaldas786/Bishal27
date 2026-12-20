@@ -41,8 +41,8 @@ export const countries = [
   { name: "United States", code: "US", share: 33.0, lon: -98, lat: 39 },
   { name: "Japan", code: "JP", share: 12.0, lon: 138, lat: 37 },
   { name: "India", code: "IN", share: 10.4, lon: 79, lat: 22 },
-  { name: "Indonesia", code: "ID", share: 5.9, lon: 113, lat: -1 },
-  { name: "United Kingdom", code: "GB", share: 3.6, lon: -2, lat: 53.5 },
+  { name: "Indonesia", code: "ID", share: 7.0, lon: 113, lat: -1 },
+  { name: "United Kingdom", code: "GB", share: 4.0, lon: -2, lat: 53.5 },
   { name: "Germany", code: "DE", share: 3.0, lon: 10, lat: 51 },
   { name: "France", code: "FR", share: 2.8, lon: 2.5, lat: 46.5 },
 ];
