@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger, prefersReduced } from "@/lib/gsap";
 import { pages, contact, source } from "@/lib/data";
 import Header from "./Header";
-import Cursor from "./Cursor";
 import SmoothScroll from "./SmoothScroll";
 import Btn from "./Btn";
 
@@ -39,10 +38,8 @@ export default function PageShell({ current, kicker, title, lede, children }: {
     <>
       <div className="pg-bar" ref={bar} aria-hidden="true" />
       <div className="pg-aura" aria-hidden="true"><i /><i /><i /></div>
-      <div className="grain" aria-hidden="true" />
       <SmoothScroll />
       <Header current={current} />
-      <Cursor />
       <main id="main" ref={ref} className="pg">
         <div className="wrap">
           <header className="pg-hd">

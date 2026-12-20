@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger, prefersReduced, noPin } from "@/lib/gsap";
 import { world, waterline, horizon, range, smooth } from "@/lib/world";
 import { prog, direct } from "@/lib/director";
-import { roles, stats } from "@/lib/data";
 import Btn from "./Btn";
 
 export function Character({ which }: { which: "hero" | "sunset" }) {
@@ -46,9 +45,9 @@ export default function Hero() {
       if (!reduced) intro
         .from(q(".hero-h .ln > span"), { yPercent: 118, rotate: 4, duration: 1.5, stagger: 0.1 }, 0)
         .from(q(".hero-dot"), { y: -140, opacity: 0, duration: 1.1, ease: "bounce.out" }, 0.55)
-        .from(q(".hero-k, .hero-lede, .hero-proof li, .hero-cta, .hero-roles"), { y: 24, opacity: 0, duration: 1.2, stagger: 0.08 }, 0.35)
+        .from(q(".hero-k, .hero-lede, .hero-cta"), { y: 18, opacity: 0, duration: 1.1, stagger: 0.08 }, 0.35)
         .from(q(".hero-scene"), { y: 40, opacity: 0, duration: 1.6 }, 0.2)
-        .from(q(".hero-cue"), { opacity: 0, duration: 1 }, 1.1);
+;
       const play = () => { if (!reduced) intro.play(); };
       if (document.documentElement.classList.contains("loaded")) play();
       else document.addEventListener("b:loaded", play, { once: true });
@@ -67,7 +66,6 @@ export default function Hero() {
     // the camera: every frame, from `world`
     const scene = el.querySelector<HTMLElement>(".hero-scene")!;
     const copy = el.querySelector<HTMLElement>(".hero-copy")!;
-    const cue = el.querySelector<HTMLElement>(".hero-cue")!;
     const tick = () => {
       const z = smooth(world.zoom);
       const H = window.innerHeight;
@@ -84,7 +82,6 @@ export default function Hero() {
       });
       const fade = 1 - range(world.zoom, 0.08, 0.55);
       gsap.set(copy, { autoAlpha: fade, y: -z * 70 - lift * 0.4 });
-      gsap.set(cue, { autoAlpha: 1 - range(world.zoom, 0, 0.12) });
       el.style.setProperty("--hz", String(hz));
     };
     gsap.ticker.add(tick);
@@ -116,33 +113,16 @@ export default function Hero() {
             <span className="ln"><span>what others</span></span>
             <span className="ln"><span><em>miss</em><span className="hero-dot" aria-hidden="true" /><span className="sr-only">.</span></span></span>
           </h1>
-          <p className="lede hero-lede">
-            I find the models, tools and launches before the timeline does — then build the <b>motion graphics</b> that make people stop on them.
-          </p>
-          <ul className="hero-proof" aria-label="Last 90 days on X">
-            <li><b>{stats.impressions.value}{stats.impressions.suffix}</b> impressions</li>
-            <li><i aria-hidden="true" /><b>{stats.verified.value}{stats.verified.suffix}</b> verified<span className="hk-long"> followers</span></li>
-          </ul>
+          <p className="lede hero-lede">Motion graphics and launch content for AI products.</p>
           <div className="hero-cta">
-            <Btn href="#contact" arrow cursor="Hire">Hire me</Btn>
-            <Btn href="#reel" variant="btn--ghost" cursor="Watch">Watch the reel</Btn>
+            <Btn href="#contact" arrow>Work with me</Btn>
           </div>
-          <ul className="hero-roles">
-            {roles.map((r) => (
-              <li key={r.org}><b>{r.role}</b> · {r.org}</li>
-            ))}
-            <li><b>1.5K</b> verified followers</li>
-          </ul>
         </div>
 
         <div className="hero-scene">
           <Character which="hero" />
         </div>
 
-        <p className="hero-cue mono" aria-hidden="true">
-          <span>Scroll to cast</span>
-          <i />
-        </p>
         <p className="sr-only">Tip: click or tap the water to cast the line.</p>
       </div>
     </section>
