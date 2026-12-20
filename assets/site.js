@@ -1,4 +1,4 @@
-/* Shared by every page: theme, menu, reveal + scramble, reveal-played
+/* Shared by every page: theme switch, page links, reveal + scramble, reveal-played
    counters, bubbles, hover physics and the package builder.
    Exposes window.B for the home page's dive script. */
 (function(){
@@ -9,30 +9,91 @@
   function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
   function ease(p){ return 1 - Math.pow(1 - p, 3); }
 
-  /* ── theme (the saved value was applied in <head>) ── */
-  var tog = document.getElementById("tog");
-  if(tog) tog.addEventListener("click", function(){
-    var n = root.dataset.theme === "dark" ? "light" : "dark";
+  /* ── theme: Light / System / Dark (the saved choice was applied in <head>) ── */
+  var seg = document.querySelector(".seg"), mq = window.matchMedia("(prefers-color-scheme: light)");
+  function resolve(p){ return p === "system" ? (mq.matches ? "light" : "dark") : p; }
+  function placeSeg(){
+    if(!seg) return;
+    var on = seg.querySelector('[aria-pressed="true"]'), t = seg.querySelector(".seg-t");
+    if(!on || !on.offsetWidth) return;
+    t.style.width = on.offsetWidth + "px";
+    t.style.transform = "translateX(" + on.offsetLeft + "px)";
+    if(!seg.classList.contains("ready")){ void t.offsetWidth; seg.classList.add("ready"); }
+  }
+  function setTheme(p, animate){
+    root.dataset.pref = p;
+    if(seg) seg.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.t === p ? "true" : "false"); });
+    placeSeg();
+    var n = resolve(p);
+    if(n === root.dataset.theme) return;
     var go = function(){ root.dataset.theme = n; document.dispatchEvent(new Event("b:theme")); };
-    if(document.startViewTransition && !reduce){ document.startViewTransition(go); } else { go(); }
-    try{ localStorage.setItem("b-theme", n); }catch(e){}
-  });
+    if(animate && document.startViewTransition && !reduce){ document.startViewTransition(go); } else { go(); }
+  }
+  if(seg){
+    setTheme(root.dataset.pref || "dark", false);
+    seg.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        setTheme(b.dataset.t, true);
+        try{ localStorage.setItem("b-theme", b.dataset.t); }catch(e){}
+      });
+    });
+  }
+  var onSys = function(){ if(root.dataset.pref === "system") setTheme("system", true); };
+  if(mq.addEventListener) mq.addEventListener("change", onSys); else if(mq.addListener) mq.addListener(onSys);
 
-  /* ── menu (small screens) ── */
-  var menu = document.getElementById("menu"), nav = document.querySelector(".nav");
-  if(menu && nav){
-    menu.addEventListener("click", function(){
-      var open = !nav.classList.contains("open");
-      nav.classList.toggle("open", open);
-      menu.setAttribute("aria-expanded", open ? "true" : "false");
-      menu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  /* ── page links: a gliding pill on desktop, a swipeable chip row on phones ── */
+  var nav = document.querySelector(".nav"), links = document.getElementById("navlinks");
+  var small = window.matchMedia("(max-width: 1000px)");
+  if(nav && links){
+    var ink = links.querySelector(".ink"), cur = links.querySelector('[aria-current="page"]');
+    var inkTo = function(a){
+      if(!ink) return;
+      if(!a){ ink.classList.remove("on"); return; }
+      ink.style.width = a.offsetWidth + "px";
+      ink.style.transform = "translateX(" + a.offsetLeft + "px)";
+      ink.classList.add("on");
+    };
+    links.querySelectorAll(".nav-l").forEach(function(a){
+      a.addEventListener("mouseenter", function(){ inkTo(a); });
+      a.addEventListener("focus", function(){ inkTo(a); });
     });
-    document.addEventListener("keydown", function(e){
-      if(e.key === "Escape" && nav.classList.contains("open")){ menu.click(); menu.focus(); }
-    });
-    nav.querySelectorAll(".nav-l").forEach(function(a){
-      a.addEventListener("click", function(){ if(nav.classList.contains("open")) menu.click(); });
-    });
+    links.addEventListener("mouseleave", function(){ inkTo(cur); });
+    links.addEventListener("focusout", function(e){ if(!links.contains(e.relatedTarget)) inkTo(cur); });
+
+    /* edge fades only where there is more to swipe to */
+    var fades = function(){
+      var max = links.scrollWidth - links.clientWidth;
+      links.style.setProperty("--fl", links.scrollLeft > 4 ? "28px" : "0px");
+      links.style.setProperty("--fr", links.scrollLeft < max - 4 ? "28px" : "0px");
+    };
+    links.addEventListener("scroll", fades, {passive:true});
+
+    var layout = function(){
+      if(small.matches){
+        ink && ink.classList.remove("on");
+        if(cur) links.scrollLeft = Math.max(0, cur.offsetLeft - (links.clientWidth - cur.offsetWidth) / 2);
+        fades();
+      } else {
+        nav.classList.remove("tuck");
+        if(ink){ ink.classList.add("notrans"); inkTo(cur); void ink.offsetWidth; requestAnimationFrame(function(){ ink.classList.remove("notrans"); }); }
+      }
+      placeSeg();
+    };
+    layout();
+    if(small.addEventListener) small.addEventListener("change", layout); else small.addListener(layout);
+    window.addEventListener("resize", function(){ placeSeg(); if(!small.matches) inkTo(cur); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+    /* phones: tuck the chip row while reading down, bring it back on any scroll up */
+    var lastY = window.scrollY, acc = 0;
+    window.addEventListener("scroll", function(){
+      if(!small.matches) return;
+      var y = window.scrollY, d = y - lastY; lastY = y;
+      acc = (d > 0) === (acc > 0) ? acc + d : d;
+      if(y < 80) nav.classList.remove("tuck");
+      else if(acc > 40) nav.classList.add("tuck");
+      else if(acc < -24) nav.classList.remove("tuck");
+    }, {passive:true});
   }
 
   requestAnimationFrame(function(){ document.body.classList.add("go"); });
