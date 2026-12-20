@@ -61,7 +61,6 @@ export default function Contact() {
             <li><a href={`mailto:${contact.email}?subject=${encodeURIComponent("Collab enquiry — Bishal27")}`}><span>Email</span>{contact.email}</a></li>
           </ul>
         </div>
-        <p className="cta-bite mono" aria-live="polite">Caught one. It&apos;s you.</p>
         <footer className="cta-foot wrap">
           <span>© 2026 Bishal27</span>
           <a href="#surface">Back to top ↑</a>
