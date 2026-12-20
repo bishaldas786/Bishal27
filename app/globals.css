@@ -635,6 +635,19 @@ html.reduced .reel-titles { height: auto; }
 html.reduced .reel-title { position: static; margin-bottom: 18px; }
 html.reduced .cta { height: auto; }
 html.reduced .cta-pin { position: relative; }
+/* the flat page: the same calm layout for everyone */
+html.flat .reach-pin { height: auto; padding: 16svh 0 40px; }
+html.flat .reach .ch-hd { position: static; padding: 0; margin-bottom: 5svh; }
+html.flat .rf { position: static; }
+html.flat .rf-f { position: static; margin-bottom: 12svh; }
+html.flat .reel-pin { height: auto; }
+html.flat .reel-stage { aspect-ratio: auto; display: grid; gap: 24px; max-height: none; }
+html.flat .reel-pane { position: relative; inset: auto; overflow: visible; }
+html.flat .reel-pane-in { position: relative; inset: auto; }
+html.flat .reel-titles { height: auto; }
+html.flat .reel-title { position: static; margin-bottom: 18px; }
+html.flat .cta { height: auto; }
+html.flat .cta-pin { position: relative; }
 .world-fallback { display: none; }
 html.no-webgl .world-fallback { display: block; }
 

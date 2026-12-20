@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Lenis from "lenis";
-import { gsap, ScrollTrigger, prefersReduced, finePointer } from "@/lib/gsap";
+import { gsap, ScrollTrigger, prefersReduced, finePointer, FLAT } from "@/lib/gsap";
 
 /* Lenis only on mouse/trackpad devices, and never with reduced motion: phones keep
    their native momentum, and nothing ever snaps or steals the scroll. */
@@ -22,7 +22,7 @@ export default function SmoothScroll() {
 
     let lenis: Lenis | undefined;
     let tick: ((t: number) => void) | undefined;
-    if (finePointer() && !prefersReduced()) {
+    if (!FLAT && finePointer() && !prefersReduced()) {
       lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9 });
       lenis.on("scroll", ScrollTrigger.update);
       tick = (t: number) => lenis!.raf(t * 1000);

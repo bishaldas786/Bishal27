@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { gsap, ScrollTrigger, prefersReduced, finePointer } from "@/lib/gsap";
+import { gsap, ScrollTrigger, prefersReduced, noPin, finePointer } from "@/lib/gsap";
 import { films } from "@/lib/data";
 
 /*
@@ -237,12 +237,25 @@ export default function Reel() {
       // "on screen" has to span the whole pin, not just the section's own height
       const io = ScrollTrigger.create({
         trigger: el, start: "top 60%",
-        end: () => "+=" + (el.offsetHeight + window.innerHeight * 0.2 + (reduced ? 0 : window.innerHeight * PIN)),
+        end: () => "+=" + (el.offsetHeight + window.innerHeight * 0.2 + (noPin() ? 0 : window.innerHeight * PIN)),
         onToggle: (s) => setInView(s.isActive),
       });
       // start pulling every film down while the reel is still a few screens away
       ScrollTrigger.create({ trigger: el, start: "top 300%", once: true, onEnter: () => setWarm(true) });
       if (reduced) { setLive(0); return; } // reduced motion: nothing autoplays; every film waits for its play button
+      if (noPin()) {
+        // flat page: the films sit one under another and each plays while it's mostly on screen
+        const vis = new Map<number, boolean>();
+        const obs = new IntersectionObserver((es) => {
+          es.forEach((e) => vis.set(Number((e.target as HTMLElement).dataset.i), e.intersectionRatio >= 0.5));
+          let mask = 0, first = -1;
+          vis.forEach((v, i) => { if (v) { mask |= 1 << i; if (first < 0 || i < first) first = i; } });
+          setLive(mask);
+          if (first >= 0) setActive(first);
+        }, { threshold: [0, 0.5, 1] });
+        q(".reel-pane").forEach((p: Element, i: number) => { (p as HTMLElement).dataset.i = String(i); obs.observe(p); });
+        return () => obs.disconnect();
+      }
       const panes = q(".reel-pane");
       const inner = q(".reel-pane-in");
       const titles = q(".reel-title");
@@ -290,7 +303,13 @@ export default function Reel() {
   // timeline: click to jump (scrolls to that film), hover to preview
   const jump = useCallback((i: number) => {
     const s = st.current;
-    if (!s) { setActive(i); return; }
+    if (!s) {
+      // flat page: glide to that film
+      const pane = sec.current?.querySelectorAll<HTMLElement>(".reel-pane")[i];
+      if (pane) window.scrollTo({ top: pane.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.18, behavior: "smooth" });
+      setActive(i);
+      return;
+    }
     const total = s.animation ? s.animation.duration() : films.length;
     const y = s.start + (s.end - s.start) * Math.min(1, (i + (i ? 0.05 : 0)) / total) + 2;
     const w = window as unknown as { __lenis?: { scrollTo: (y: number, o?: object) => void } };

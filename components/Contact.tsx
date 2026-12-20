@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { gsap, ScrollTrigger, prefersReduced } from "@/lib/gsap";
+import { gsap, ScrollTrigger, prefersReduced, noPin } from "@/lib/gsap";
 import { prog, direct } from "@/lib/director";
 import { world } from "@/lib/world";
 import { contact, source } from "@/lib/data";
@@ -17,6 +17,7 @@ export default function Contact() {
   useEffect(() => {
     const el = sec.current!;
     const reduced = prefersReduced();
+    const still = noPin();
     const q = gsap.utils.selector(el);
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "none" } });
@@ -26,10 +27,11 @@ export default function Contact() {
         .to({}, { duration: 0.3 });
       ScrollTrigger.create({
         trigger: el,
-        start: "top top",
+        // flat page: the sunset rises as the section comes up, the copy is simply there
+        start: still ? "top bottom" : "top top",
         end: "bottom bottom",
-        scrub: reduced ? true : 0.5,
-        animation: reduced ? undefined : tl,
+        scrub: still ? true : 0.5,
+        animation: still ? undefined : tl,
         onUpdate: (s) => {
           prog.contact = s.progress;
           direct();
@@ -38,7 +40,7 @@ export default function Contact() {
         },
         onRefresh: (s) => { prog.contact = s.progress; direct(); },
       });
-      if (reduced) tl.progress(1);
+      if (still) tl.progress(1);
     }, el);
     return () => ctx.revert();
   }, []);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gsap, ScrollTrigger, prefersReduced } from "@/lib/gsap";
+import { gsap, ScrollTrigger, prefersReduced, noPin } from "@/lib/gsap";
 import { world, waterline, horizon, range, smooth } from "@/lib/world";
 import { prog, direct } from "@/lib/director";
 import { roles, stats } from "@/lib/data";
@@ -38,6 +38,7 @@ export default function Hero() {
   useEffect(() => {
     const el = sec.current!;
     const reduced = prefersReduced();
+    const still = noPin();
     const q = gsap.utils.selector(el);
     const ctx = gsap.context(() => {
       // entrance, once the loader lifts (with reduced motion there is no entrance: it's simply there)
@@ -55,9 +56,9 @@ export default function Hero() {
       ScrollTrigger.create({
         trigger: el,
         start: "top top",
-        end: reduced ? "bottom top" : () => "+=" + window.innerHeight * 2.1,
-        pin: !reduced,
-        scrub: reduced ? true : 0.6,
+        end: still ? "bottom top" : () => "+=" + window.innerHeight * 2.1,
+        pin: !still,
+        scrub: still ? true : 0.6,
         onUpdate: (self) => { prog.hero = self.progress; direct(); },
         onRefresh: (self) => { prog.hero = self.progress; direct(); },
       });

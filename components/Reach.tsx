@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gsap, ScrollTrigger, prefersReduced } from "@/lib/gsap";
+import { gsap, ScrollTrigger, prefersReduced, noPin } from "@/lib/gsap";
 import { stats, engagementParts, source } from "@/lib/data";
 
 /*
@@ -109,7 +109,7 @@ export default function Reach() {
     const reduced = prefersReduced();
     const q = gsap.utils.selector(el);
     const ctx = gsap.context(() => {
-      if (reduced) return;
+      if (reduced || noPin()) return; // flat page: every frame simply sits there with its numbers
       const frames = q(".rf-f");
       gsap.set(frames.slice(1), { autoAlpha: 0, y: 80 });
       frames.forEach((f: Element) => setCounts(f, 0));
