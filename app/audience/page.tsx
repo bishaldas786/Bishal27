@@ -4,7 +4,7 @@ import { AudienceMap } from "@/components/Audience";
 
 export const metadata: Metadata = {
   title: "Audience",
-  description: "Who follows Bishal (@27_bishal): 1.5K of 3.8K followers are verified (39%), led by the US, India and Japan.",
+  description: "Who follows Bishal (@27_bishal): 1.5K of 3.8K followers are verified (39%), led by the US, Japan and India.",
   alternates: { canonical: "/audience" },
 };
 

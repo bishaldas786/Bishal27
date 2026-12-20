@@ -20,7 +20,7 @@ export function AudienceMap() {
     <div className="aud-grid">
       <figure className="aud-map" aria-label="Where my followers are">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="map-t">
-          <title id="map-t">{countries.map((c) => `${c.name} ${c.share}%`).join(", ")}</title>
+          <title id="map-t">{countries.map((c) => `${c.name} ${c.share.toFixed(1)}%`).join(", ")}</title>
           <g className="aud-land">
             {(dots as [number, number][]).map(([lon, lat], i) => {
               const [x, y] = proj(lon, lat);
@@ -36,7 +36,7 @@ export function AudienceMap() {
                   onPointerEnter={() => setHot(c.code)} onPointerLeave={() => setHot(null)}>
                   <circle className="aud-ring" r={r} />
                   <circle className="aud-core" r={Math.max(3.5, r * 0.32)} />
-                  <text y={-r - 8} textAnchor="middle">{c.share}%</text>
+                  <text y={-r - 8} textAnchor="middle">{c.share.toFixed(1)}%</text>
                 </g>
               );
             })}
@@ -99,7 +99,7 @@ export default function Audience() {
           <p className="kicker"><span className="mono">02</span> Audience</p>
           <h2 id="aud-title" className="h2">Followers are a number. <em>These are people.</em></h2>
           <p className="lede">
-            Nearly four in ten of my followers are verified accounts — builders, founders and engineers, not passive scrollers. Top-heavy in the US, then India and Japan, with the UK, Germany and France behind: Western buying power with real Asian reach.
+            Nearly four in ten of my followers are verified accounts — builders, founders and engineers, not passive scrollers. Top-heavy in the US, then Japan and India, with the UK, Germany and France behind: Western buying power with real Asian reach.
           </p>
         </div>
         <AudienceMap />
