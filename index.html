@@ -367,13 +367,31 @@ html[data-theme="light"] .g::before{background:linear-gradient(160deg,rgba(255,2
 .rline{position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--spark),transparent);
   transform-origin:top;transform:scaleY(var(--k,1))}
 .r{display:flex;align-items:center;gap:18px;padding:21px 0;border-bottom:1px solid var(--br)}
+button.r{width:100%;background:none;border:0;border-bottom:1px solid var(--br);border-radius:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+button.r.star{border:1px solid var(--br);border-radius:15px}
+.r .ck{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--faint);flex:none;display:grid;place-items:center;transition:background .25s,border-color .25s}
+.r .ck::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--bg);transform:scale(0);transition:transform .35s var(--e)}
+.r:hover .ck{border-color:var(--fg)}
+.r[aria-pressed="true"] .ck{background:var(--fg);border-color:var(--fg)}
+.r[aria-pressed="true"] .ck::after{transform:scale(1)}
+.r[aria-pressed="false"] .pz{color:var(--dim)}
+.pack{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 0 18px}
+.pack-sum{flex:1;min-width:170px;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline}
+.pack-sum small{grid-column:1/3;font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.pack-sum b{font-family:var(--serif);font-size:30px;white-space:nowrap;font-weight:400;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.pack-sum span{font-size:12.5px;color:var(--dim);line-height:1.35}
+.pack-go{display:flex;gap:8px;flex-wrap:wrap}
+.pk{display:inline-flex;align-items:center;gap:7px;padding:11px 16px;border-radius:999px;font-size:13px;font-weight:620;white-space:nowrap;
+  background:var(--glass-2);border:1px solid var(--br);color:var(--fg);transition:transform .25s var(--e),background .25s}
+.pk:hover{transform:translateY(-1px)}
+.pk.solid{background:var(--fg);color:var(--bg);border-color:transparent}
 .r:last-child{border-bottom:none}
 .r .nm{font-size:17px;font-weight:620;letter-spacing:-.025em;flex:none}
 .r .ds{font-size:13.5px;color:var(--faint);flex:1;min-width:0}
 .r .pz{font-family:var(--serif);font-size:29px;letter-spacing:-.025em;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums}
 .star{position:relative;margin:4px -13px;padding:21px 13px!important;border-radius:15px;background:var(--glass-2);border:1px solid var(--br)}
 .star .nm::after{
-  content:"MOST BOOKED";font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;
+  content:"MOST BOOKED";display:inline-block;white-space:nowrap;font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;
   background:var(--fg);color:var(--bg);padding:3px 7px;border-radius:999px;margin-left:9px;
   vertical-align:middle;position:relative;top:-2px;
 }
@@ -398,14 +416,35 @@ html[data-theme="light"] .g::before{background:linear-gradient(160deg,rgba(255,2
 .steps li.on button{color:var(--fg)}
 .steps li.on i{width:42px}
 .steps li.on span{display:inline}
-.pinned .tx{grid-column:1;grid-row:2;align-self:center;opacity:0;transform:translateY(22px);
-  transition:opacity .5s var(--e),transform .8s var(--e);pointer-events:none}
-.pinned .tx.on{opacity:1;transform:none;pointer-events:auto}
+.pinned .stage-in{position:relative;z-index:1}
+/* hand-off between catches is scrubbed by scroll, not timed: the outgoing
+   catch drifts up and out while the next one rises in (--in / --out, 0→1) */
+.pinned .tx{grid-column:1;grid-row:2;align-self:center;pointer-events:none;
+  opacity:calc(var(--in,0) * (1 - var(--out,0)));
+  transform:translateY(calc((1 - var(--in,0)) * 36px - var(--out,0) * 36px))}
+.pinned .tx.on{pointer-events:auto}
 .pinned .tx h2{font-size:clamp(32px,3.7vw,52px)}
 .pinned .tx .note{margin-bottom:0}
-.pinned .scene{grid-column:2;grid-row:1/4;align-self:center;opacity:0;visibility:hidden;transform:scale(.965);
-  transition:opacity .5s var(--e),transform .8s var(--e),visibility 0s linear .5s}
-.pinned .scene.on{opacity:1;visibility:visible;transform:none;transition:opacity .5s var(--e),transform .8s var(--e)}
+.pinned .scene{grid-column:2;grid-row:1/4;align-self:center;pointer-events:none;
+  opacity:calc(var(--in,0) * (1 - var(--out,0)));
+  transform:translateY(calc((1 - var(--in,0)) * 90px - var(--out,0) * 90px)) scale(calc(1 - (1 - var(--in,0)) * .05 - var(--out,0) * .04))}
+.pinned .scene.on{pointer-events:auto}
+.pinned .gone{visibility:hidden}
+/* giant outlined catch number behind each scene, drifting at its own pace */
+.pinned .scene::before{
+  content:attr(data-n);position:absolute;right:-4%;top:50%;z-index:-1;pointer-events:none;
+  transform:translateY(calc(-50% + var(--drift,0) * 1px));
+  font-family:var(--serif);font-size:clamp(260px,29vw,420px);line-height:.8;letter-spacing:-.06em;
+  color:transparent;-webkit-text-stroke:1px var(--br);
+}
+/* water colour changes with depth */
+.zone{display:none}
+.pinned .zone{
+  display:block;position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(55% 62% at 72% 48%, rgb(var(--zc,80 180 225) / var(--za,.18)), transparent 70%),
+    radial-gradient(42% 46% at 10% 92%, rgb(var(--zc,80 180 225) / calc(var(--za,.18) * .55)), transparent 72%);
+}
 .pinned .depthread{display:flex;align-items:flex-end;gap:12px;grid-column:1;grid-row:3}
 .depthread b{font-family:var(--serif);font-weight:400;font-size:58px;line-height:.8;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .depthread span{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);line-height:1.5}
@@ -423,7 +462,8 @@ html[data-theme="light"] .g::before{background:linear-gradient(160deg,rgba(255,2
   .pinned .qt{font-size:20px}
   .pinned .cty{padding:6px 0}
   .pinned .cty .bar{margin-top:5px}
-  .pinned .r{padding:16px 0}
+  .pinned .r{padding:14px 0}
+  .pinned .pack{padding:12px 0 14px}
   .pinned .star{padding:16px 13px!important}
   .pinned .sv{padding:19px 19px}
   .pinned .sv p{font-size:13px}
@@ -453,7 +493,24 @@ html[data-theme="light"] .g::before{background:linear-gradient(160deg,rgba(255,2
   font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--spark);
 }
 .bottom h2{margin:0 auto;max-width:14ch;font-size:clamp(34px,6.4vw,70px)}
-.bottom .sdesc{margin:20px auto 44px;text-align:center}
+.bottom .sdesc{margin:20px auto 18px;text-align:center}
+/* the line drops as you arrive, and the hook bites the button */
+.drop{position:relative;width:24px;height:104px;margin:0 auto}
+.drop i{position:absolute;left:50%;top:0;width:1px;height:100%;background:linear-gradient(transparent,var(--fg));
+  transform-origin:top;transform:scaleY(var(--drop,1))}
+.drop svg{position:absolute;left:50%;top:0;width:24px;height:24px;color:var(--fg);
+  transform:translate(-50%, calc(var(--drop,1) * 92px - 6px))}
+.bigcta{
+  display:inline-flex;align-items:center;gap:14px;margin:0 auto 58px;padding:24px 40px;border-radius:999px;
+  background:var(--fg);color:var(--bg);font-size:clamp(18px,2.3vw,23px);font-weight:650;letter-spacing:-.02em;
+  box-shadow:0 30px 70px -22px rgba(127,228,245,.5);transition:transform .25s var(--e);will-change:transform;
+}
+.bigcta svg{width:20px;height:20px}
+.bigcta.hooked{animation:bite 2.4s ease-out infinite}
+@keyframes bite{
+  0%{box-shadow:0 0 0 0 rgba(127,228,245,.55),0 30px 70px -22px rgba(127,228,245,.5)}
+  70%,100%{box-shadow:0 0 0 24px rgba(127,228,245,0),0 30px 70px -22px rgba(127,228,245,.5)}
+}
 .cts{display:grid;gap:11px;max-width:760px;margin:0 auto}
 .ct{display:flex;align-items:center;gap:18px;padding:22px 24px;transition:transform .4s var(--e);text-align:left}
 .ct:hover{transform:translateX(7px)}
@@ -515,6 +572,10 @@ footer{
   .r{flex-wrap:wrap;gap:6px 14px;padding:17px 0}
   .r .ds{flex:1 0 100%;order:3}
   .r .pz{margin-left:auto;font-size:25px}
+  .r .nm{flex:1;min-width:0}
+  .pack-go{width:100%}
+  .pk{flex:1;justify-content:center}
+  .bigcta{padding:20px 30px}
   .pgrid{grid-template-columns:1fr}
   .ct{padding:18px;gap:13px}
   .ct .lb{width:58px}
@@ -641,6 +702,7 @@ footer{
     <span class="anc" id="rates"></span>
 
     <div class="stage">
+      <div class="zone" aria-hidden="true"></div>
       <div class="stage-in wrap">
 
         <ol class="steps" aria-label="Jump to a catch">
@@ -659,7 +721,7 @@ footer{
             <p class="sdesc">Straight out of X Analytics — same 90-day window, nothing cropped out of a good week. More people save my posts than like them: a like is a reflex, a bookmark is intent.</p>
             <p class="note src">Source — X Analytics · 90-day window ending December 2026</p>
           </div>
-          <div class="scene sc-num">
+          <div class="scene sc-num" data-n="01">
             <div class="g sc-card">
               <p class="lab">Impressions · last 90 days on X</p>
               <div class="huge" data-a="0,.5" data-count="6.1" data-dec="1" data-suf="M">6.1M</div>
@@ -687,7 +749,7 @@ footer{
             <p class="sdesc">Nearly four in ten of my followers are verified accounts, and the biggest slice is 25–34 — builders, founders and engineers, not passive scrollers.</p>
             <p class="note"><b>Where they are.</b> Top-heavy in the US, then India and Japan, with the UK, Germany and France behind. Western buying power with real Asian reach — not one market pretending to be global.</p>
           </div>
-          <div class="scene sc-aud">
+          <div class="scene sc-aud" data-n="02">
             <div class="g sc-card">
               <div class="aud-top">
                 <div class="ring" data-a="0,.45">
@@ -718,7 +780,7 @@ footer{
             <p class="sdesc">Custom motion graphics, made from scratch for the product — not a template with a logo dropped in.</p>
             <p class="note">Every frame built from scratch — type, 3D, UI and timing. These play silently on purpose; sound is added per brief.</p>
           </div>
-          <div class="scene sc-reel">
+          <div class="scene sc-reel" data-n="03">
             <div class="reelgrid" id="reelgrid">
               <div class="vc tall a-rise" data-a="0,.3">
                 <video src="v-openai.mp4" poster="p-openai.jpg" muted loop playsinline preload="metadata" aria-label="Identity system — 7 second vertical motion piece"></video>
@@ -748,7 +810,7 @@ footer{
             <h2 data-scramble><span class="st">Anyone can tweet.</span> <span class="se">Few can make you look good.</span></h2>
             <p class="sdesc">Every deal includes the asset, the post, and the numbers afterwards. No vague "exposure".</p>
           </div>
-          <div class="scene sc-work">
+          <div class="scene sc-work" data-n="04">
             <div class="svc">
               <div class="sv g a-deal" data-a="0,.32"><span class="i">01 / MOTION</span><h3><span class="st">Motion graphics</span> <span class="se">built for your product</span></h3><p>Script, animation and sound from scratch. 15–30 seconds, posted to my audience, and the file is yours to reuse on every channel you own.</p></div>
               <div class="sv g a-deal" data-a=".1,.42"><span class="i">02 / SIGNAL</span><h3><span class="st">Model &amp;</span> <span class="se">tool breakdowns</span></h3><p>What my audience actually follows me for. New releases, agents and emerging tech explained clearly enough that people close the app and go try it.</p></div>
@@ -764,16 +826,23 @@ footer{
             <p class="ctag"><em>Catch 05</em> Rates</p>
             <h2 data-scramble><span class="st">Every price,</span> <span class="se">in public.</span></h2>
             <p class="sdesc">USD. Half upfront, half on delivery. Bundles and repeat work come down from here — just ask.</p>
-            <p class="note">Turnaround is typically 48 hours for posts and 3–4 days for video. You get a performance report 72 hours after anything goes live.</p>
+            <p class="note"><b>Tap the rows to build a package</b> — the brief writes itself. Turnaround is typically 48 hours for posts and 3–4 days for video, with a performance report 72 hours after anything goes live.</p>
           </div>
-          <div class="scene sc-rates">
+          <div class="scene sc-rates" data-n="05">
             <div class="rates g">
               <span class="rline" data-a="0,.6" aria-hidden="true"></span>
-              <div class="r a-row" data-a=".04,.2"><span class="nm">Repost</span><span class="ds">Your post, amplified to my timeline</span><span class="pz" data-a=".04,.26" data-count="30" data-pre="$">$30</span></div>
-              <div class="r a-row" data-a=".14,.3"><span class="nm">Quote post</span><span class="ds">Your post with my own take attached</span><span class="pz" data-a=".14,.36" data-count="50" data-pre="$">$50</span></div>
-              <div class="r a-row" data-a=".24,.4"><span class="nm">Post</span><span class="ds">Written by me, original angle</span><span class="pz" data-a=".24,.46" data-count="60" data-pre="$">$60</span></div>
-              <div class="r star a-row" data-a=".34,.5"><span class="nm">Video + post</span><span class="ds">Custom motion graphics — the file is yours to keep</span><span class="pz" data-a=".34,.56" data-count="80" data-pre="$">$80</span></div>
-              <div class="r a-row" data-a=".44,.6"><span class="nm">Long-term</span><span class="ds">Monthly retainer, scope depends on volume</span><span class="pz" data-a=".44,.66" data-count="200" data-count2="300" data-pre="$">$200–300</span></div>
+              <button type="button" class="r a-row" data-a=".04,.2" data-price="30" aria-pressed="false"><span class="ck" aria-hidden="true"></span><span class="nm">Repost</span><span class="ds">Your post, amplified to my timeline</span><span class="pz" data-a=".04,.26" data-count="30" data-pre="$">$30</span></button>
+              <button type="button" class="r a-row" data-a=".14,.3" data-price="50" aria-pressed="false"><span class="ck" aria-hidden="true"></span><span class="nm">Quote post</span><span class="ds">Your post with my own take attached</span><span class="pz" data-a=".14,.36" data-count="50" data-pre="$">$50</span></button>
+              <button type="button" class="r a-row" data-a=".24,.4" data-price="60" aria-pressed="false"><span class="ck" aria-hidden="true"></span><span class="nm">Post</span><span class="ds">Written by me, original angle</span><span class="pz" data-a=".24,.46" data-count="60" data-pre="$">$60</span></button>
+              <button type="button" class="r star a-row" data-a=".34,.5" data-price="80" aria-pressed="true"><span class="ck" aria-hidden="true"></span><span class="nm">Video + post</span><span class="ds">Custom motion graphics — the file is yours to keep</span><span class="pz" data-a=".34,.56" data-count="80" data-pre="$">$80</span></button>
+              <button type="button" class="r a-row" data-a=".44,.6" data-price="200" data-price2="300" data-unit="/mo" aria-pressed="false"><span class="ck" aria-hidden="true"></span><span class="nm">Long-term</span><span class="ds">Monthly retainer, scope depends on volume</span><span class="pz" data-a=".44,.66" data-count="200" data-count2="300" data-pre="$">$200–300</span></button>
+              <div class="pack a-up" data-a=".5,.7">
+                <div class="pack-sum" aria-live="polite"><small>Your package</small><b id="pkTotal">$80</b><span id="pkList">Video + post</span></div>
+                <div class="pack-go">
+                  <a class="pk solid" id="pkMail" href="mailto:bishal271327@gmail.com">Email this brief</a>
+                  <a class="pk" id="pkX" href="https://x.com/27_bishal" target="_blank" rel="noopener">Copy &amp; DM on X</a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -807,6 +876,12 @@ footer{
       <h2><span class="st">Most people</span> <span class="se">never get this far.</span></h2>
       <p class="sdesc">You did. So let's make something their audience can't scroll past either.</p>
     </div>
+    <div class="drop" id="drop" aria-hidden="true"><i></i>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v9"/><path d="M12 11c0 4.5-3.2 6.5-5.6 6.5C4.3 17.5 3 16.1 3 14.3c0-1.6 1.2-2.8 2.7-2.8"/></svg>
+    </div>
+    <a class="bigcta mag" id="bigcta" href="mailto:bishal271327@gmail.com">Send me your brief
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
 
     <div class="cts stag">
       <a class="ct g" href="https://x.com/27_bishal" target="_blank" rel="noopener">
@@ -844,7 +919,7 @@ footer{
   /* ── theme (the saved value was applied in <head>) ── */
   document.getElementById("tog").addEventListener("click", function(){
     var n = root.dataset.theme === "dark" ? "light" : "dark";
-    var go = function(){ root.dataset.theme = n; };
+    var go = function(){ root.dataset.theme = n; if(pinned && cur >= 0) renderPinned(cur); };
     if(document.startViewTransition && !reduce){ document.startViewTransition(go); } else { go(); }
     try{ localStorage.setItem("b-theme", n); }catch(e){}
   });
@@ -938,16 +1013,20 @@ footer{
   }
 
   var pinned = false, active = -1, seg = 0, lead = 0;
+  var target = 0, cur = -1, running = false;
+  var zone = dive.querySelector(".zone");
+  /* water colour per catch: sunlit teal → blue → violet → indigo → glow */
+  var ZC = [[80,180,225,.20],[60,125,235,.20],[135,95,235,.18],[55,75,195,.18],[110,220,240,.15]];
   function setMode(){
     var want = !reduce && window.innerWidth >= 1000 && window.innerHeight >= 660;
     if(want === pinned && dive.classList.contains(want ? "pinned" : "stacked")) return;
     pinned = want;
     dive.classList.toggle("pinned", want);
     dive.classList.toggle("stacked", !want);
-    active = -1;
+    active = -1; cur = -1;
     S.forEach(function(s){
-      s.lastT = -1;
-      s.tx.classList.remove("on"); s.sc.classList.remove("on");
+      s.lastT = -1; s.ci = s.co = s.ti = s.to = -1;
+      s.tx.classList.remove("on", "gone"); s.sc.classList.remove("on", "gone");
       if(!want) io.observe(s.tx);
     });
     navLis.forEach(function(li){ li.classList.remove("on"); });
@@ -977,17 +1056,53 @@ footer{
     navLis.forEach(function(li, i){ li.classList.toggle("on", i === a); });
     updateVideos();
   }
+  /* pinned: scroll sets a target position; what you see eases toward it
+     every frame, so the scrubbing feels weighted instead of jumpy */
+  function renderPinned(pos){
+    var a = Math.min(N - 1, Math.max(0, Math.floor(pos)));
+    if(a !== active) setActive(a);
+    S.forEach(function(s, i){
+      var u = pos - i;
+      /* hand-offs never overlap: one catch leaves completely before the
+         next arrives (text leaves first and arrives last) */
+      fade(s, s.sc, "c", i === 0 ? 1 : clamp(u/.12, 0, 1), i === N - 1 ? 0 : clamp((u - .88)/.12, 0, 1));
+      fade(s, s.tx, "t", i === 0 ? 1 : clamp((u - .03)/.12, 0, 1), i === N - 1 ? 0 : clamp((u - .85)/.12, 0, 1));
+      if(u > -.5 && u < 1.5) s.sc.style.setProperty("--drift", ((u - .5) * -110).toFixed(1));
+      applyScene(s, clamp(u, 0, 1), i);
+    });
+    navLis.forEach(function(li, i){ li.style.setProperty("--p", clamp(pos - i, 0, 1).toFixed(3)); });
+    if(zone){
+      var f = clamp(pos, 0, N - 1), i0 = Math.floor(f), i1 = Math.min(N - 1, i0 + 1), m = f - i0;
+      var c0 = ZC[i0], c1 = ZC[i1], light = root.dataset.theme === "light";
+      zone.style.setProperty("--zc", [0,1,2].map(function(j){ return Math.round(c0[j] + (c1[j] - c0[j]) * m); }).join(" "));
+      zone.style.setProperty("--za", ((c0[3] + (c1[3] - c0[3]) * m) * (light ? .6 : 1)).toFixed(3));
+    }
+  }
+  function fade(s, el, key, inn, out){
+    inn = Math.round(ease(inn) * 1000) / 1000;
+    out = Math.round(out * out * 1000) / 1000;
+    if(s[key + "i"] === inn && s[key + "o"] === out) return;
+    s[key + "i"] = inn; s[key + "o"] = out;
+    el.style.setProperty("--in", inn);
+    el.style.setProperty("--out", out);
+    el.classList.toggle("gone", inn * (1 - out) < .002);
+  }
+  function glide(){
+    var d = target - cur;
+    cur = Math.abs(d) < .0006 ? target : cur + d * .12;
+    renderPinned(cur);
+    if(cur !== target && pinned) requestAnimationFrame(glide); else running = false;
+  }
   function updateDive(){
     var ih = window.innerHeight;
     if(pinned){
       /* the first catch starts while the stage is still rising into view,
          so it is already counting by the time it pins (no dead "0.0M" screen) */
       var r = dive.getBoundingClientRect(), total = r.height - ih;
-      var pos = (total > 0 ? clamp((lead - r.top)/(total + lead), 0, 1) : 0) * N;
-      var a = Math.min(N - 1, Math.floor(pos));
-      if(a !== active) setActive(a);
-      S.forEach(function(s, i){ applyScene(s, clamp(pos - i, 0, 1), i); });
-      navLis.forEach(function(li, i){ li.style.setProperty("--p", clamp(pos - i, 0, 1).toFixed(3)); });
+      target = (total > 0 ? clamp((lead - r.top)/(total + lead), 0, 1) : 0) * N;
+      /* first paint or a long jump (a nav link): land straight there */
+      if(cur < 0 || Math.abs(target - cur) > 1.6){ cur = target; renderPinned(cur); }
+      if(!running && cur !== target){ running = true; requestAnimationFrame(glide); }
     } else {
       S.forEach(function(s, i){
         var sr = s.sc.getBoundingClientRect();
@@ -1046,6 +1161,66 @@ footer{
   var lit = document.getElementById("lit"), veil = document.getElementById("depthveil"), rays = document.getElementById("rays");
   var art = document.querySelector(".art"), img = document.getElementById("charimg");
   var queued = false;
+  var dropEl = document.getElementById("drop"), bottomEl = document.getElementById("contact");
+  var bigcta = document.getElementById("bigcta");
+
+  /* ── rates → package builder: pick rows, the brief writes itself ── */
+  var rateRows = [].slice.call(dive.querySelectorAll("button.r"));
+  var pkTotal = document.getElementById("pkTotal"), pkList = document.getElementById("pkList");
+  var pkMail = document.getElementById("pkMail"), pkX = document.getElementById("pkX");
+  var MAIL = "bishal271327@gmail.com", briefText = "";
+  function money(lo, hi){ return "$" + lo + (hi !== lo ? "–" + hi : ""); }
+  function renderPack(){
+    var picked = rateRows.filter(function(r){ return r.getAttribute("aria-pressed") === "true"; });
+    var one = 0, mlo = 0, mhi = 0, names = [], lines = [];
+    picked.forEach(function(r){
+      var a = +r.dataset.price, b = r.dataset.price2 ? +r.dataset.price2 : a, unit = r.dataset.unit || "";
+      var nm = r.querySelector(".nm").textContent;
+      if(unit){ mlo += a; mhi += b; } else { one += a; }
+      names.push(nm);
+      lines.push("• " + nm + " — " + money(a, b) + unit);
+    });
+    var subject, body;
+    if(picked.length){
+      /* one-off work and the monthly retainer are priced apart, never summed */
+      var tot = [];
+      if(one) tot.push(money(one, one));
+      if(mhi) tot.push(money(mlo, mhi) + "/mo");
+      pkTotal.textContent = tot.join(" + ");
+      pkList.textContent = names.join(" + ");
+      subject = "Launch brief — " + names.join(", ");
+      body = "Hi Bishal,\n\nWe'd like to book:\n" + lines.join("\n") +
+             "\nEstimated: " + (one ? money(one, one) + " one-off" : "") + (one && mhi ? " + " : "") +
+             (mhi ? money(mlo, mhi) + " per month" : "") + " (USD)\n\nProduct: \nWhat it does: \nLaunch date: \nLinks: \n";
+    } else {
+      pkTotal.textContent = "$0";
+      pkList.textContent = "Tap a row to add it";
+      subject = "Collab enquiry — Bishal";
+      body = "Hi Bishal,\n\nProduct: \nWhat we need: \nTimeline: \nBudget: \n\nLinks: \n";
+    }
+    briefText = body;
+    var href = "mailto:" + MAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    pkMail.href = href;
+    if(bigcta) bigcta.href = href;
+  }
+  rateRows.forEach(function(r){
+    r.addEventListener("click", function(){
+      r.setAttribute("aria-pressed", r.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      renderPack();
+    });
+  });
+  if(pkX){
+    pkX.addEventListener("click", function(){
+      var label = pkX.textContent;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(briefText).then(function(){
+          pkX.textContent = "Brief copied — paste it in the DM";
+          setTimeout(function(){ pkX.textContent = label; }, 2600);
+        }, function(){});
+      }
+    });
+  }
+  renderPack();
 
   function frame(){
     var y = window.scrollY || 0;
@@ -1064,6 +1239,13 @@ footer{
     rays.style.opacity = Math.max(0, 1 - p*2.6).toFixed(3);
 
     updateDive();
+
+    if(dropEl){
+      var dr = dropEl.getBoundingClientRect();
+      var dk = reduce ? 1 : clamp((window.innerHeight * .98 - dr.top)/(window.innerHeight * .42), 0, 1);
+      bottomEl.style.setProperty("--drop", ease(dk).toFixed(3));
+      bigcta.classList.toggle("hooked", dk >= 1);
+    }
 
     if(img && art && !reduce){
       var sr = art.getBoundingClientRect();
