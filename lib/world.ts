@@ -32,6 +32,8 @@ export const world = {
   vel: 0,
   reduced: false,
   ready: false,
+  /** true while the menu covers the page: both canvases stop drawing */
+  paused: false,
 };
 
 export const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);

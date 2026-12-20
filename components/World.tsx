@@ -278,9 +278,15 @@ export default function World({ preset }: { preset?: WorldPreset }) {
     // render below device resolution and let the browser upscale; adapt if frames run long
     let scale = small ? 0.55 : Math.min(window.devicePixelRatio || 1, 1.5) * 0.8;
     let w = 0, h = 0;
-    const resize = () => {
-      w = Math.max(2, Math.round(window.innerWidth * scale));
-      h = Math.max(2, Math.round(window.innerHeight * scale));
+    let vw = 0, vh = 0;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const resize = (e?: Event) => {
+      // a phone's URL bar sliding in or out only nudges the height: keep the buffer
+      // (reallocating it clears the frame and the whole lake blinks)
+      if (e && coarse && window.innerWidth === vw && Math.abs(window.innerHeight - vh) < 160) return;
+      vw = window.innerWidth; vh = window.innerHeight;
+      w = Math.max(2, Math.round(vw * scale));
+      h = Math.max(2, Math.round(vh * scale));
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
@@ -300,6 +306,7 @@ export default function World({ preset }: { preset?: WorldPreset }) {
     let lastY = window.scrollY;
 
     const frame = (now: number) => {
+      if (world.paused) { last = now; raf = requestAnimationFrame(frame); return; }
       const dt = now - last;
       last = now;
       acc += dt;

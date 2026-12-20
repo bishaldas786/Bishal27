@@ -45,11 +45,6 @@ export default function PageShell({ current, kicker, title, lede, children }: {
       <Cursor />
       <main id="main" ref={ref} className="pg">
         <div className="wrap">
-          <nav className="pg-chips" aria-label="Pages">
-            {pages.map((p) => (
-              <a key={p.href} href={p.href} aria-current={p.href === current ? "page" : undefined}>{p.label}</a>
-            ))}
-          </nav>
           <header className="pg-hd">
             <p className="kicker">{kicker}</p>
             <h1 className="display pg-h">{title}</h1>

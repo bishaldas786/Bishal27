@@ -35,7 +35,10 @@ export default function SmoothScroll() {
     w.__lenis = lenis;
     const lock = (e: Event) => {
       const on = (e as CustomEvent<boolean>).detail;
-      document.documentElement.style.overflow = on ? "hidden" : "";
+      // no overflow:hidden on <html>: on phones that resizes the viewport, every
+      // canvas and pin re-measures and the whole page blinks. The menu is opaque
+      // and contains its own scroll, so only Lenis needs to stop.
+      document.documentElement.classList.toggle("menu-open", on);
       if (lenis) { if (on) lenis.stop(); else lenis.start(); }
     };
     document.addEventListener("b:lock", lock);

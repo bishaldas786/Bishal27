@@ -5,19 +5,55 @@ import { AnimatePresence, motion } from "framer-motion";
 import ThemeSwitch from "./ThemeSwitch";
 import { chapters, pages, contact } from "@/lib/data";
 import { useMagnetic } from "@/lib/useMagnetic";
+import { world } from "@/lib/world";
 
 /*
-  Wordmark, the chapter you're in, the theme switch and a menu. The menu opens
-  as an ink circle from the button and lists the chapters of the dive, the
-  separate pages and the three ways to reach Bishal.
+  Top row: wordmark, Light / System / Dark, menu. Under it a row of chips you can
+  swipe: on the dive they jump to a chapter (and light up as you reach it), on the
+  separate pages they move between pages. The chips tuck away while you scroll
+  down and come back the moment you scroll up.
 */
+const homeChips = [
+  ...chapters.filter((c) => c.id !== "surface").map((c) => ({ href: `#${c.id}`, id: c.id, label: c.id === "contact" ? "Contact" : c.label })),
+  ...pages.filter((p) => p.href !== "/partners" && p.href !== "/audience").map((p) => ({ href: p.href, id: p.href, label: p.label })),
+];
+const pageChips = [{ href: "/", id: "/", label: "Home" }, ...pages.map((p) => ({ href: p.href, id: p.href, label: p.label }))];
+
 export default function Header({ home = false, current }: { home?: boolean; current?: string }) {
   const [open, setOpen] = useState(false);
   const [chapter, setChapter] = useState(chapters[0]);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [origin, setOrigin] = useState("100% 0%");
+  const chipsRef = useRef<HTMLElement>(null);
   useMagnetic(btn, 0.25);
+  const chips = home ? homeChips : pageChips;
+  const active = home ? chapter.id : current;
+
+  // keep the lit chip in view inside its own row (never scrolls the page)
+  useEffect(() => {
+    const row = chipsRef.current;
+    const on = row?.querySelector<HTMLElement>('[aria-current]');
+    if (!row || !on) return;
+    const l = on.offsetLeft - 16, r = on.offsetLeft + on.offsetWidth + 16;
+    if (l < row.scrollLeft || r > row.scrollLeft + row.clientWidth) row.scrollTo({ left: Math.max(0, l - 24), behavior: "smooth" });
+  }, [active]);
+
+  // chips tuck while scrolling down, return on the way up and near the top
+  useEffect(() => {
+    const root = document.documentElement;
+    let lastY = window.scrollY, ticking = false;
+    const read = () => {
+      ticking = false;
+      const y = window.scrollY, d = y - lastY;
+      if (y < 60) root.classList.remove("hd-tuck");
+      else if (d > 6) root.classList.add("hd-tuck");
+      else if (d < -6) root.classList.remove("hd-tuck");
+      if (Math.abs(d) > 6 || y < 60) lastY = y;
+    };
+    const on = () => { if (!ticking) { ticking = true; requestAnimationFrame(read); } };
+    window.addEventListener("scroll", on, { passive: true });
+    return () => { window.removeEventListener("scroll", on); root.classList.remove("hd-tuck"); };
+  }, []);
 
   useEffect(() => {
     const on = (e: Event) => {
@@ -31,6 +67,8 @@ export default function Header({ home = false, current }: { home?: boolean; curr
 
   useEffect(() => {
     document.dispatchEvent(new CustomEvent("b:lock", { detail: open }));
+    // the menu is opaque: stop drawing the lake underneath while it's open
+    world.paused = open;
     if (!open) return;
     const first = panel.current?.querySelector<HTMLElement>("a, button");
     setTimeout(() => first?.focus(), 60);
@@ -48,34 +86,31 @@ export default function Header({ home = false, current }: { home?: boolean; curr
     return () => document.removeEventListener("keydown", key);
   }, [open]);
 
-  const toggle = () => {
-    const r = btn.current?.getBoundingClientRect();
-    if (r) setOrigin(`${r.left + r.width / 2}px ${r.top + r.height / 2}px`);
-    setOpen((o) => !o);
-  };
+  const toggle = () => setOpen((o) => !o);
   const close = () => setOpen(false);
   const pre = home ? "" : "/";
 
   return (
     <>
       <header className={`hd ${home ? "" : "hd--page"} ${open ? "is-open" : ""}`}>
-        <a className="hd-brand" href="/" aria-label="Bishal27, home" data-cursor="Home">
-          <img src="/pfp.webp" alt="" width={30} height={30} />
-          <span>Bishal<b>27</b></span>
-        </a>
-        {home && (
-          <div className="hd-chapter" aria-hidden="true">
-            <span className="mono">{chapter.n}</span>
-            <span className="hd-chl" key={chapter.id}>{chapter.label}</span>
+        <div className="hd-row">
+          <a className="hd-brand" href="/" aria-label="Bishal27, home" data-cursor="Home">
+            <img src="/pfp.webp" alt="" width={30} height={30} />
+            <span>Bishal<b>27</b></span>
+          </a>
+          <div className="hd-r">
+            <ThemeSwitch />
+            <button ref={btn} type="button" className="hd-menu" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="menu" onClick={toggle} data-cursor={open ? "Close" : "Menu"}>
+              <span className="hd-menu-t" aria-hidden="true">{open ? "Close" : "Menu"}</span>
+              <span className="hd-menu-i" aria-hidden="true"><i /><i /></span>
+            </button>
           </div>
-        )}
-        <div className="hd-r">
-          <ThemeSwitch />
-          <button ref={btn} type="button" className="hd-menu" aria-expanded={open} aria-controls="menu" onClick={toggle} data-cursor={open ? "Close" : "Menu"}>
-            <span className="hd-menu-t">{open ? "Close" : "Menu"}</span>
-            <span className="hd-menu-i" aria-hidden="true"><i /><i /></span>
-          </button>
         </div>
+        <nav className="hd-chips" ref={chipsRef} aria-label={home ? "Sections" : "Pages"} aria-hidden={open || undefined}>
+          {chips.map((c) => (
+            <a key={c.id} href={c.href} tabIndex={open ? -1 : undefined} aria-current={c.id === active ? (home ? "location" : "page") : undefined}>{c.label}</a>
+          ))}
+        </nav>
       </header>
 
       <AnimatePresence>
@@ -88,17 +123,17 @@ export default function Header({ home = false, current }: { home?: boolean; curr
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            initial={{ clipPath: `circle(0px at ${origin})` }}
-            animate={{ clipPath: `circle(150vmax at ${origin})` }}
-            exit={{ clipPath: `circle(0px at ${origin})` }}
-            transition={{ duration: 0.75, ease: [0.65, 0, 0.35, 1] }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.32, ease: [0.33, 1, 0.68, 1] }}
           >
             <div className="menu-in">
               <nav className="menu-ch" aria-label="Chapters">
                 <p className="kicker">The dive</p>
                 <ol>
                   {chapters.map((c, i) => (
-                    <motion.li key={c.id} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.18 + i * 0.05, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
+                    <motion.li key={c.id} initial={{ y: 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.08 + i * 0.04, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
                       <a href={`${pre}#${c.id}`} onClick={close} data-cursor="Go">
                         <span className="mono">{c.n}</span>
                         <span className="serif">{c.label}</span>
@@ -107,7 +142,7 @@ export default function Header({ home = false, current }: { home?: boolean; curr
                   ))}
                 </ol>
               </nav>
-              <motion.div className="menu-side" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.6 }}>
+              <motion.div className="menu-side" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, duration: 0.5 }}>
                 <nav aria-label="Pages">
                   <p className="kicker">Pages</p>
                   <ul>

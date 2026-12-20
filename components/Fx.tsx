@@ -39,7 +39,9 @@ export default function Fx() {
     const root = document.documentElement;
     const reduced = world.reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, dpr = 1;
-    const resize = () => {
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const resize = (e?: Event) => {
+      if (e && coarse && window.innerWidth === W && Math.abs(window.innerHeight - H) < 160) return;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
@@ -216,6 +218,7 @@ export default function Fx() {
     };
 
     const frame = (now: number) => {
+      if (world.paused) { last = now; raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const time = (now - t0) / 1000;
