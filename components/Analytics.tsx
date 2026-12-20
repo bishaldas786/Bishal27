@@ -49,13 +49,15 @@ export default function Analytics() {
           ))}
         </dl>
         <div className="an-geo">
-          <p className="an-geo-k" data-rv>Top countries</p>
+          <p className="an-geo-k" data-rv>Country</p>
+          <p className="an-geo-sub" data-rv>{countries[0].share}% of the audience is in the {countries[0].name}.</p>
           <ol className="an-geo-list">
-            {countries.slice(0, 5).map((c) => (
+            {countries.slice(0, 4).map((c) => (
               <li key={c.code} data-rv>
+                <img className="an-geo-flag" src={`/flags/${c.code.toLowerCase()}.svg`} alt="" width={30} height={20} loading="lazy" decoding="async" />
                 <span className="an-geo-name">{c.name}</span>
-                <span className="an-geo-bar" aria-hidden="true"><i style={{ width: `${(c.share / countries[0].share) * 100}%` }} /></span>
                 <span className="an-geo-pct">{c.share.toFixed(c.share % 1 ? 1 : 0)}%</span>
+                <span className="an-geo-bar" aria-hidden="true"><i style={{ width: `${(c.share / countries[0].share) * 100}%` }} /></span>
               </li>
             ))}
           </ol>
