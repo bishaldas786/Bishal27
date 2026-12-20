@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect } from "react";
+import Lenis from "lenis";
+import { gsap, ScrollTrigger, prefersReduced, finePointer } from "@/lib/gsap";
+
+/* Lenis only on mouse/trackpad devices, and never with reduced motion: phones keep
+   their native momentum, and nothing ever snaps or steals the scroll. */
+export default function SmoothScroll() {
+  useEffect(() => {
+    const goTo = (hash: string, lenis?: Lenis) => {
+      const el = document.querySelector(hash);
+      if (!el) return false;
+      const target = el.getAttribute("data-land");
+      // a pinned section is measured by its spacer, so we land at the start of the pin, not its end
+      const box = (el.parentElement?.classList.contains("pin-spacer") ? el.parentElement : el) as HTMLElement;
+      const y = target === "end" ? document.documentElement.scrollHeight - window.innerHeight : box.getBoundingClientRect().top + window.scrollY;
+      if (lenis) lenis.scrollTo(y, { duration: 1.6 });
+      else window.scrollTo({ top: y, behavior: prefersReduced() ? "auto" : "smooth" });
+      return true;
+    };
+
+    let lenis: Lenis | undefined;
+    let tick: ((t: number) => void) | undefined;
+    if (finePointer() && !prefersReduced()) {
+      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9 });
+      lenis.on("scroll", ScrollTrigger.update);
+      tick = (t: number) => lenis!.raf(t * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+      document.documentElement.classList.add("lenis");
+    }
+    const w = window as unknown as { __goTo: (h: string) => boolean; __lenis?: Lenis };
+    w.__goTo = (h: string) => goTo(h, lenis);
+    w.__lenis = lenis;
+    const lock = (e: Event) => {
+      const on = (e as CustomEvent<boolean>).detail;
+      document.documentElement.style.overflow = on ? "hidden" : "";
+      if (lenis) { if (on) lenis.stop(); else lenis.start(); }
+    };
+    document.addEventListener("b:lock", lock);
+
+    // in-page links glide (and land where each chapter is fully on screen)
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.("a[href^='#'], a[href^='/#']") as HTMLAnchorElement | null;
+      if (!a) return;
+      const hash = a.getAttribute("href")!.replace(/^\//, "");
+      if (location.pathname !== "/" && a.getAttribute("href")!.startsWith("/#")) return;
+      if (hash.length > 1 && goTo(hash, lenis)) {
+        e.preventDefault();
+        history.replaceState(null, "", hash);
+      }
+    };
+    document.addEventListener("click", onClick);
+
+    // when content changes height (an accordion opens, fonts swap), re-measure every
+    // trigger so the chapters below stay where the scroll expects them
+    const main = document.getElementById("main");
+    let lastH = main?.offsetHeight ?? 0, rt = 0;
+    const ro = main ? new ResizeObserver(() => {
+      clearTimeout(rt);
+      rt = window.setTimeout(() => {
+        const h = main.offsetHeight;
+        if (Math.abs(h - lastH) > 2) { lastH = h; ScrollTrigger.refresh(); lastH = main.offsetHeight; }
+      }, 180);
+    }) : null;
+    ro?.observe(main!);
+    return () => {
+      ro?.disconnect();
+      clearTimeout(rt);
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("b:lock", lock);
+      if (tick) gsap.ticker.remove(tick);
+      lenis?.destroy();
+    };
+  }, []);
+  return null;
+}

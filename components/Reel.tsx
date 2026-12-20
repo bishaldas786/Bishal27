@@ -1,0 +1,242 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { gsap, ScrollTrigger, prefersReduced, finePointer } from "@/lib/gsap";
+import { films } from "@/lib/data";
+
+/*
+  Chapter 03. A pinned player: scrolling moves from one film to the next with
+  a wipe, the active one plays, the rest wait. Custom controls, scrubbing,
+  fullscreen, and hover previews on the timeline. The cuts carry no audio
+  track, so the sound control says so instead of pretending.
+*/
+
+const fmt = (t: number) => (isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00");
+
+function hasAudio(v: HTMLVideoElement) {
+  const a = v as HTMLVideoElement & { mozHasAudio?: boolean; webkitAudioDecodedByteCount?: number; audioTracks?: { length: number } };
+  return Boolean(a.mozHasAudio || (a.webkitAudioDecodedByteCount ?? 0) > 0 || (a.audioTracks && a.audioTracks.length));
+}
+
+export function Player({ index, active, onReady }: { index: number; active: boolean; onReady?: () => void }) {
+  const f = films[index];
+  const v = useRef<HTMLVideoElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [t, setT] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [audio, setAudio] = useState<boolean | null>(null);
+  const [muted, setMuted] = useState(true);
+  const userPaused = useRef(false);
+
+  useEffect(() => {
+    const el = v.current!;
+    if (active && !userPaused.current) {
+      el.play().catch(() => {});
+    } else if (!active) el.pause();
+  }, [active]);
+
+  useEffect(() => {
+    const el = v.current!;
+    const up = () => setT(el.currentTime);
+    const meta = () => { setDur(el.duration); onReady?.(); };
+    const pl = () => { setPlaying(true); setTimeout(() => setAudio(hasAudio(el)), 600); };
+    const pa = () => setPlaying(false);
+    el.addEventListener("timeupdate", up);
+    el.addEventListener("loadedmetadata", meta);
+    el.addEventListener("play", pl);
+    el.addEventListener("pause", pa);
+    if (el.readyState >= 1) meta(); // metadata can land before hydration
+    return () => {
+      el.removeEventListener("timeupdate", up);
+      el.removeEventListener("loadedmetadata", meta);
+      el.removeEventListener("play", pl);
+      el.removeEventListener("pause", pa);
+    };
+  }, [onReady]);
+
+  const toggle = () => {
+    const el = v.current!;
+    if (el.paused) { userPaused.current = false; el.play().catch(() => {}); }
+    else { userPaused.current = true; el.pause(); }
+  };
+  const seek = (val: number) => { const el = v.current!; el.currentTime = val; setT(val); };
+  const full = () => {
+    const el = box.current as HTMLDivElement & { webkitRequestFullscreen?: () => void };
+    const vid = v.current as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => vid.webkitEnterFullscreen?.());
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else vid.webkitEnterFullscreen?.();
+  };
+  const sound = () => {
+    const el = v.current!;
+    if (!audio) return;
+    if (el.muted) {
+      el.muted = false;
+      el.volume = 0;
+      gsap.to(el, { volume: 1, duration: 0.6 });
+      setMuted(false);
+    } else {
+      gsap.to(el, { volume: 0, duration: 0.4, onComplete: () => { el.muted = true; } });
+      setMuted(true);
+    }
+  };
+
+  return (
+    <div ref={box} className={`pl ${f.h > f.w ? "pl--v" : ""} ${playing ? "is-playing" : ""}`} data-cursor={playing ? "Pause" : "Play"}>
+      <video ref={v} src={f.src} poster={f.poster} muted playsInline loop preload={index === 0 ? "auto" : "metadata"} width={f.w} height={f.h}
+        onClick={toggle} aria-label={`${f.title}, ${f.kind}`} />
+      <div className="pl-ui" data-cursor="">
+        <button type="button" className="pl-b" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
+          {playing ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
+          )}
+        </button>
+        <span className="pl-t mono">{fmt(t)} / {dur ? fmt(dur) : f.duration}</span>
+        <input className="pl-seek" type="range" min={0} max={dur || 1} step={0.01} value={t} onChange={(e) => seek(Number(e.target.value))}
+          aria-label="Seek" style={{ ["--p" as string]: dur ? t / dur : 0 }} />
+        <button type="button" className="pl-b pl-snd" onClick={sound} disabled={!audio} aria-label={audio ? (muted ? "Sound on" : "Sound off") : "This cut has no audio"}
+          title={audio ? undefined : "Silent cut — sound is added per brief"}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9z" />
+            {audio && !muted ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+          </svg>
+        </button>
+        <button type="button" className="pl-b" onClick={full} aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function Reel() {
+  const sec = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  activeRef.current = active;
+  const [inView, setInView] = useState(false);
+  const st = useRef<ScrollTrigger | null>(null);
+  const prev = useRef<HTMLDivElement>(null);
+  const prevV = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const el = sec.current!;
+    const reduced = prefersReduced();
+    const q = gsap.utils.selector(el);
+    const ctx = gsap.context(() => {
+      const io = ScrollTrigger.create({ trigger: el, start: "top 60%", end: "bottom 40%", onToggle: (s) => setInView(s.isActive) });
+      if (reduced) return;
+      const panes = q(".reel-pane");
+      const titles = q(".reel-title");
+      gsap.set(panes.slice(1), { clipPath: "inset(100% 0% 0% 0%)" });
+      gsap.set(titles.slice(1), { yPercent: 110 });
+      const tl = gsap.timeline({ defaults: { ease: "none" } });
+      for (let i = 1; i < panes.length; i++) {
+        const at = i - 0.35;
+        tl.to(panes[i], { clipPath: "inset(0% 0% 0% 0%)", duration: 0.35, ease: "power2.inOut" }, at)
+          .to(panes[i - 1], { scale: 0.92, opacity: 0.4, duration: 0.35, ease: "power2.inOut" }, at)
+          .to(titles[i - 1], { yPercent: -110, duration: 0.25, ease: "power2.in" }, at)
+          .to(titles[i], { yPercent: 0, duration: 0.3, ease: "power3.out" }, at + 0.1);
+      }
+      tl.to({}, { duration: 0.35 });
+      st.current = ScrollTrigger.create({
+        trigger: el,
+        start: "top top",
+        end: () => "+=" + window.innerHeight * 2.6,
+        pin: true,
+        scrub: 0.5,
+        animation: tl,
+        onUpdate: (s) => {
+          const time = s.progress * tl.duration();
+          setActive(Math.max(0, Math.min(films.length - 1, Math.floor(time + 0.175))));
+          el.style.setProperty("--rp", String(s.progress));
+        },
+      });
+      void io;
+    }, el);
+    return () => ctx.revert();
+  }, []);
+
+  // timeline: click to jump (scrolls to that film), hover to preview
+  const jump = useCallback((i: number) => {
+    const s = st.current;
+    if (!s) { setActive(i); return; }
+    const total = s.animation ? s.animation.duration() : films.length;
+    const y = s.start + (s.end - s.start) * Math.min(1, (i + (i ? 0.05 : 0)) / total) + 2;
+    const w = window as unknown as { __lenis?: { scrollTo: (y: number, o?: object) => void } };
+    if (w.__lenis) w.__lenis.scrollTo(y, { duration: 1.2 });
+    else window.scrollTo({ top: y, behavior: "smooth" });
+  }, []);
+
+  const lastPt = useRef({ x: -1, y: -1, i: -1 });
+  useEffect(() => {
+    // scrolling (or the pin advancing) can move a row out from under a still pointer
+    const onScroll = () => {
+      const { x, y, i } = lastPt.current;
+      if (i < 0 || !prev.current) return;
+      const row = x >= 0 ? document.elementFromPoint(x, y)?.closest<HTMLElement>(".reel-tl li") : null;
+      const idx = row ? Array.from(row.parentElement!.children).indexOf(row) : -1;
+      if (idx !== i || idx === activeRef.current) { lastPt.current.i = -1; gsap.to(prev.current, { autoAlpha: 0, scale: 0.9, duration: 0.25 }); prevV.current?.pause(); }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const showPrev = (i: number | null, e?: React.PointerEvent) => {
+    if (!finePointer() || !prev.current || !prevV.current) return;
+    lastPt.current = e ? { x: e.clientX, y: e.clientY, i: i ?? -1 } : { ...lastPt.current, i: i ?? -1 };
+    if (i === null || i === active) { gsap.to(prev.current, { autoAlpha: 0, scale: 0.9, duration: 0.25 }); prevV.current.pause(); return; }
+    if (prevV.current.getAttribute("src") !== films[i].src) prevV.current.src = films[i].src;
+    prevV.current.play().catch(() => {});
+    gsap.to(prev.current, { autoAlpha: 1, scale: 1, duration: 0.35, ease: "expo.out" });
+    if (e) gsap.to(prev.current, { x: e.clientX + 24, y: e.clientY - 60, duration: 0.5, ease: "expo.out" });
+  };
+
+  return (
+    <section id="reel" ref={sec} className="reel deep" data-chapter="reel" aria-labelledby="reel-title">
+      <div className="reel-pin wrap">
+        <div className="reel-info">
+          <p className="kicker"><span className="mono">03</span> Reel</p>
+          <h2 id="reel-title" className="h2 reel-h">This is the part <em>you&apos;re actually buying.</em></h2>
+          <div className="reel-titles" aria-live="polite">
+            {films.map((f, i) => (
+              <div key={f.id} className="reel-title" aria-hidden={i !== active}>
+                <p className="mono reel-kind">{f.n} — {f.kind}</p>
+                <h3 className="serif">{f.title}</h3>
+                <p className="reel-blurb">{f.blurb}</p>
+              </div>
+            ))}
+          </div>
+          <ol className="reel-tl" aria-label="Films">
+            {films.map((f, i) => (
+              <li key={f.id} className={i === active ? "is-on" : ""}>
+                <button type="button" onClick={() => jump(i)} aria-current={i === active} data-cursor="Watch"
+                  onPointerEnter={(e) => showPrev(i, e)} onPointerMove={(e) => showPrev(i, e)} onPointerLeave={() => showPrev(null)}>
+                  <span className="mono">{f.n}</span>
+                  <span>{f.title}</span>
+                  <span className="mono reel-d">{f.duration}</span>
+                  <i />
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="reel-note">Every frame built from scratch — type, 3D, UI and timing. These cuts are silent on purpose; sound is added per brief.</p>
+        </div>
+        <div className="reel-stage">
+          {films.map((f, i) => (
+            <div key={f.id} className={`reel-pane ${i === active ? "is-on" : ""}`} style={{ zIndex: i + 1 }}>
+              <Player index={i} active={inView && i === active} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div ref={prev} className="reel-prev" aria-hidden="true">
+        <video ref={prevV} muted playsInline loop preload="none" />
+      </div>
+    </section>
+  );
+}
