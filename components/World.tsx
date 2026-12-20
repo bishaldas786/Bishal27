@@ -56,7 +56,10 @@ void setup(float aspect){
   SUNC   = pal(vec3(.99,.975,.94), vec3(.92,.91,.85), vec3(1.0,.87,.62), vec3(.98,.66,.46));
   CLOUD_L= pal(vec3(.975,.965,.94), vec3(.17,.20,.26), vec3(1.0,.88,.76), vec3(.36,.20,.27));
   CLOUD_D= pal(vec3(.84,.835,.815), vec3(.085,.105,.145), vec3(.80,.60,.64), vec3(.13,.08,.14));
-  vec2 daySun = mix(vec2(0.06 * aspect, 0.84), vec2(0.26 * aspect, 0.8), uNight);
+  // on a portrait screen the copy fills the top-left, so the sun sits low on the right, over the ridge
+  float portrait = step(aspect, 0.9);
+  vec2 daySun = mix(mix(vec2(0.06 * aspect, 0.84), vec2(0.26 * aspect, 0.8), uNight),
+                    vec2(0.8 * aspect, uHorizon + mix(0.1, 0.14, uNight)), portrait);
   SUNP = mix(daySun, vec2(-0.12 * aspect, uHorizon + 0.075), uSun);
   SUNR = mix(0.042, 0.088, uSun);
 }

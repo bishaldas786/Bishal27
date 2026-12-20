@@ -27,10 +27,15 @@ export function Player({ index, active, warm = true, onReady }: { index: number;
   const [playing, setPlaying] = useState(false);
   const [t, setT] = useState(0); // whole seconds, for the label only
   const seekEl = useRef<HTMLInputElement>(null);
+  const fill = useRef<HTMLCanvasElement>(null); // ambient light around a vertical film
   const dragging = useRef(false);
   const [dur, setDur] = useState(0);
   const [audio, setAudio] = useState<boolean | null>(null);
   const [muted, setMuted] = useState(true);
+  const [waiting, setWaiting] = useState(false);
+  const [ui, setUi] = useState(false); // touch: controls shown after a tap, then tucked away
+  const uiT = useRef(0);
+  const peek = () => { setUi(true); clearTimeout(uiT.current); uiT.current = window.setTimeout(() => setUi(false), 2600); };
   const userPaused = useRef(false);
 
   // a film that comes back on screen starts from its first frame
@@ -61,27 +66,42 @@ export function Player({ index, active, warm = true, onReady }: { index: number;
       cancelVideoFrameCallback?: (id: number) => void;
     };
     const rvfc = typeof el.requestVideoFrameCallback === "function";
-    let id = 0, alive = true, lastSec = -1;
-    const paint = () => {
-      if (!alive) return;
+    let id = 0, alive = true, lastSec = -1, looping = false;
+    const draw = () => {
       const d = el.duration || 0;
+      if (d) box.current?.style.setProperty("--pp", String(el.currentTime / d));
       if (!dragging.current && seekEl.current && d) {
         seekEl.current.value = String(el.currentTime);
         seekEl.current.style.setProperty("--p", String(el.currentTime / d));
       }
+      // ambient: the film itself, 12×20 px, blurred by CSS around the frame (a few µs a frame)
+      if (fill.current && el.readyState >= 2) {
+        try { fill.current.getContext("2d")?.drawImage(el, 0, 0, 12, 20); } catch {}
+      }
       const sec = Math.floor(el.currentTime);
       if (sec !== lastSec) { lastSec = sec; setT(sec); }
-      id = rvfc ? el.requestVideoFrameCallback!(paint) : requestAnimationFrame(paint);
     };
-    const start = () => { if (rvfc) el.cancelVideoFrameCallback?.(id); else cancelAnimationFrame(id); paint(); };
+    const cancel = () => { if (rvfc) el.cancelVideoFrameCallback?.(id); else cancelAnimationFrame(id); };
+    // exactly one loop, alive only while the film plays
+    const loop = () => {
+      if (!alive || el.paused) { looping = false; return; }
+      draw();
+      id = rvfc ? el.requestVideoFrameCallback!(loop) : requestAnimationFrame(loop);
+    };
+    const start = () => { if (looping) return; looping = true; cancel(); loop(); };
+    const stop = () => { looping = false; cancel(); draw(); };
     el.addEventListener("play", start);
-    el.addEventListener("seeked", paint);
-    if (!el.paused) start();
+    el.addEventListener("pause", stop);
+    el.addEventListener("seeked", draw);
+    el.addEventListener("loadeddata", draw);
+    if (!el.paused) start(); else draw();
     return () => {
       alive = false;
       el.removeEventListener("play", start);
-      el.removeEventListener("seeked", paint);
-      if (rvfc) el.cancelVideoFrameCallback?.(id); else cancelAnimationFrame(id);
+      el.removeEventListener("pause", stop);
+      el.removeEventListener("seeked", draw);
+      el.removeEventListener("loadeddata", draw);
+      cancel();
     };
   }, []);
 
@@ -90,6 +110,11 @@ export function Player({ index, active, warm = true, onReady }: { index: number;
     const meta = () => { setDur(el.duration); onReady?.(); };
     const pl = () => { setPlaying(true); setTimeout(() => setAudio(hasAudio(el)), 600); };
     const pa = () => setPlaying(false);
+    const wt = () => setWaiting(true);
+    const go = () => setWaiting(false);
+    el.addEventListener("waiting", wt);
+    el.addEventListener("playing", go);
+    el.addEventListener("canplay", go);
     el.addEventListener("loadedmetadata", meta);
     el.addEventListener("play", pl);
     el.addEventListener("pause", pa);
@@ -98,11 +123,21 @@ export function Player({ index, active, warm = true, onReady }: { index: number;
       el.removeEventListener("loadedmetadata", meta);
       el.removeEventListener("play", pl);
       el.removeEventListener("pause", pa);
+      el.removeEventListener("waiting", wt);
+      el.removeEventListener("playing", go);
+      el.removeEventListener("canplay", go);
+      clearTimeout(uiT.current);
     };
   }, [onReady]);
 
+  // on a touchscreen the first tap on the picture shows the controls instead of stopping the film
+  const tapVideo = () => {
+    if (window.matchMedia("(hover: none)").matches && !ui && !v.current!.paused) { peek(); return; }
+    toggle();
+  };
   const toggle = () => {
     const el = v.current!;
+    peek();
     if (el.paused) { userPaused.current = false; el.play().catch(() => {}); }
     else { userPaused.current = true; el.pause(); }
   };
@@ -148,9 +183,12 @@ export function Player({ index, active, warm = true, onReady }: { index: number;
   };
 
   return (
-    <div ref={box} className={`pl ${f.h > f.w ? "pl--v" : ""} ${playing ? "is-playing" : ""}`} data-cursor={playing ? "Pause" : "Play"}>
+    <div ref={box} className={`pl ${f.h > f.w ? "pl--v" : ""} ${playing ? "is-playing" : ""} ${ui ? "ui-on" : ""} ${waiting && playing ? "is-waiting" : ""}`}
+      data-cursor={playing ? "Pause" : "Play"}>
+      {f.h > f.w && <canvas ref={fill} className="pl-fill" width={12} height={20} aria-hidden="true" />}
+      <span className="pl-spin" aria-hidden="true" />
       <video ref={v} src={f.src} poster={f.poster} muted playsInline loop preload="metadata" width={f.w} height={f.h} disableRemotePlayback
-        onClick={toggle} aria-label={`${f.title}, ${f.kind}`} />
+        onClick={tapVideo} aria-label={`${f.title}, ${f.kind}`} />
       <div className="pl-ui" data-cursor="">
         <button type="button" className="pl-b" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
           {playing ? (
@@ -164,7 +202,7 @@ export function Player({ index, active, warm = true, onReady }: { index: number;
           onPointerDown={() => { dragging.current = true; }} onPointerUp={endDrag} onPointerCancel={endDrag}
           onInput={(e) => seek(Number((e.target as HTMLInputElement).value))}
           aria-label="Seek" aria-valuetext={`${fmt(t)} of ${dur ? fmt(dur) : f.duration}`} />
-        <button type="button" className="pl-b pl-snd" onClick={sound} disabled={!audio} aria-label={audio ? (muted ? "Sound on" : "Sound off") : "This cut has no audio"}
+        <button type="button" className={`pl-b pl-snd ${audio ? "" : "is-mute"}`} onClick={sound} disabled={!audio} aria-label={audio ? (muted ? "Sound on" : "Sound off") : "This cut has no audio"}
           title={audio ? undefined : "Silent cut — sound is added per brief"}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 9v6h4l5 4V5L8 9z" />
@@ -219,7 +257,7 @@ export default function Reel() {
         tl.to(panes[i], { yPercent: 0, duration: 0.35, ease: "power3.inOut" }, at)
           .to(inner[i], { yPercent: 0, duration: 0.35, ease: "power3.inOut" }, at)
           .to(inner[i], { scale: 1, duration: 0.5, ease: "power2.out" }, at)
-          .to(inner[i - 1], { scale: 0.94, yPercent: -6, opacity: 0.35, duration: 0.35, ease: "power3.inOut" }, at)
+          .to(inner[i - 1], { scale: 0.94, yPercent: -6, opacity: 0, duration: 0.35, ease: "power2.in" }, at)
           .to(titles[i - 1], { yPercent: -110, duration: 0.25, ease: "power2.in" }, at)
           .to(titles[i], { yPercent: 0, duration: 0.3, ease: "power3.out" }, at + 0.1);
       }

@@ -85,7 +85,8 @@ export default function Fx() {
 
     const birds: Bird[] = Array.from({ length: 6 }, (_, i) => ({
       x: Math.random() * W,
-      yf: 0.25 + Math.random() * 0.5,
+      // on a phone they keep low over the ridge, clear of the headline
+      yf: W > 800 ? 0.25 + Math.random() * 0.5 : 0.06 + Math.random() * 0.16,
       v: 14 + Math.random() * 16,
       s: 5 + Math.random() * 5,
       ph: Math.random() * 6,
@@ -248,7 +249,7 @@ export default function Fx() {
         birds.forEach((b) => {
           if (b.wait > 0) { b.wait -= dt; return; }
           b.x += b.v * dt;
-          if (b.x > W + 40) { b.x = -40; b.yf = 0.25 + Math.random() * 0.5; b.wait = 3 + Math.random() * 6; }
+          if (b.x > W + 40) { b.x = -40; b.yf = W > 800 ? 0.25 + Math.random() * 0.5 : 0.06 + Math.random() * 0.16; b.wait = 3 + Math.random() * 6; }
           const y = horY - skyH * b.yf + Math.sin(time * 0.6 + b.ph) * 6;
           if (y > surfY - 4) return;
           const x = b.x + world.mx * b.s * 3;

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger, prefersReduced } from "@/lib/gsap";
 import { world, waterline, horizon, range, smooth } from "@/lib/world";
 import { prog, direct } from "@/lib/director";
-import { roles } from "@/lib/data";
+import { roles, stats } from "@/lib/data";
 import Btn from "./Btn";
 
 export function Character({ which }: { which: "hero" | "sunset" }) {
@@ -45,7 +45,7 @@ export default function Hero() {
       if (!reduced) intro
         .from(q(".hero-h .ln > span"), { yPercent: 118, rotate: 4, duration: 1.5, stagger: 0.1 }, 0)
         .from(q(".hero-dot"), { y: -140, opacity: 0, duration: 1.1, ease: "bounce.out" }, 0.55)
-        .from(q(".hero-k, .hero-lede, .hero-cta, .hero-roles"), { y: 24, opacity: 0, duration: 1.2, stagger: 0.08 }, 0.35)
+        .from(q(".hero-k, .hero-lede, .hero-proof li, .hero-cta, .hero-roles"), { y: 24, opacity: 0, duration: 1.2, stagger: 0.08 }, 0.35)
         .from(q(".hero-scene"), { y: 40, opacity: 0, duration: 1.6 }, 0.2)
         .from(q(".hero-cue"), { opacity: 0, duration: 1 }, 1.1);
       const play = () => { if (!reduced) intro.play(); };
@@ -109,7 +109,7 @@ export default function Hero() {
     <section id="surface" ref={sec} className="hero" data-chapter="surface" aria-labelledby="hero-title">
       <div className="hero-pin" data-cursor-zone="water">
         <div className="hero-copy wrap">
-          <p className="kicker hero-k">AI researcher · content creator · motion designer</p>
+          <p className="kicker hero-k">AI researcher · <span className="hk-long">content </span>creator · motion designer</p>
           <h1 id="hero-title" className="display hero-h">
             <span className="ln"><span>I catch</span></span>
             <span className="ln"><span>what others</span></span>
@@ -118,6 +118,10 @@ export default function Hero() {
           <p className="lede hero-lede">
             I find the models, tools and launches before the timeline does — then build the <b>motion graphics</b> that make people stop on them.
           </p>
+          <ul className="hero-proof" aria-label="Last 90 days on X">
+            <li><b>{stats.impressions.value}{stats.impressions.suffix}</b> impressions</li>
+            <li><i aria-hidden="true" /><b>{stats.verified.value}{stats.verified.suffix}</b> verified<span className="hk-long"> followers</span></li>
+          </ul>
           <div className="hero-cta">
             <Btn href="#contact" arrow cursor="Hire">Hire me</Btn>
             <Btn href="#reel" variant="btn--ghost" cursor="Watch">Watch the reel</Btn>
