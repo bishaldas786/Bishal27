@@ -97,6 +97,18 @@ export const films: Film[] = [
     duration: "0:25",
     blurb: "Hooja's launch: 4,444 hand-drawn characters, the mint flow and the $HOOJA economy, cut as one piece.",
   },
+  {
+    id: "unvault",
+    n: "04",
+    title: "Unvault — product film",
+    kind: "30s · 16:9",
+    src: "/v-unvault.mp4",
+    poster: "/p-unvault.jpg",
+    w: 1280,
+    h: 720,
+    duration: "0:30",
+    blurb: "Unvault's product film: one NFT across eight chains, the launchpad, discovery and trading, in 3D and UI.",
+  },
 ];
 
 export type Service = {

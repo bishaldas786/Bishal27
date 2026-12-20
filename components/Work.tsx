@@ -5,9 +5,9 @@ import { prefersReduced } from "@/lib/gsap";
 import { films } from "@/lib/data";
 import { Player } from "./Reel";
 
-/* Three films. Each one plays, muted, while it's on screen; tap for controls. */
-const order = [2, 1, 0]; // the launch film leads, then the teaser, then the vertical identity piece
-const names: Record<string, [string, string]> = { launch: ["Hooja", "Launch film"], glider: ["Glider", "Product teaser"], identity: ["Identity system", "Vertical"] };
+/* Four films. Each one plays, muted, while it's on screen; tap for controls. */
+const order = [3, 2, 1, 0]; // Unvault leads, then the Hooja launch, the Glider teaser and the vertical identity piece
+const names: Record<string, [string, string]> = { unvault: ["Unvault", "Product film"], launch: ["Hooja", "Launch film"], glider: ["Glider", "Product teaser"], identity: ["Identity system", "Vertical"] };
 
 export default function Work() {
   const sec = useRef<HTMLElement>(null);
@@ -40,8 +40,8 @@ export default function Work() {
           {order.map((i) => {
             const f = films[i];
             return (
-              <article key={f.id} className={`wk-card ${i === 2 ? "wk-card--lead" : ""}`} data-i={i} data-rv>
-                <Player index={i} active={on.includes(i)} warm={warm || i === 2} />
+              <article key={f.id} className={`wk-card ${i === 3 ? "wk-card--lead" : ""}`} data-i={i} data-rv>
+                <Player index={i} active={on.includes(i)} warm={warm || i === 3} />
                 <div className="wk-cap">
                   <h3>{names[f.id][0]}</h3>
                   <p>{names[f.id][1]} · {f.duration}</p>

@@ -954,7 +954,8 @@ html.hd-solid .hd { background: color-mix(in srgb, var(--paper) 80%, transparent
 .sx-src { margin: clamp(36px, 6vh, 56px) 0 0; font-size: 12.5px; color: var(--mute); }
 
 /* work */
-.wk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 3vw, 40px) clamp(16px, 2vw, 28px); }
+.wk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 3vw, 40px) clamp(16px, 2vw, 28px); }
+@media (min-width: 701px) and (max-width: 980px) { .wk-grid { grid-template-columns: 1fr 1fr; } .wk-card:nth-child(2) { grid-column: 1 / -1; } }
 .wk-card--lead { grid-column: 1 / -1; }
 .wk-card .pl { border-radius: 14px; box-shadow: none; max-height: none; }
 .wk-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 2px 0; }
@@ -1008,6 +1009,7 @@ html.hd-solid .hd { background: color-mix(in srgb, var(--paper) 80%, transparent
 .sx-h[data-rv] > span { display: block; transform: translateY(108%); transition: transform 1.3s var(--e-out); }
 .sx-h[data-rv].in > span { transform: none; }
 .an-item:nth-child(2), .wk-card:nth-child(3) { transition-delay: 0.08s; }
+.wk-card:nth-child(4) { transition-delay: 0.16s; }
 .an-item:nth-child(3) { transition-delay: 0.16s; }
 .an-item:nth-child(4) { transition-delay: 0.24s; }
 .pr-list li:nth-child(n) { transition-delay: calc(var(--i, 0) * 0.05s); }
