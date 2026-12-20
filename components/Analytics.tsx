@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { gsap, prefersReduced } from "@/lib/gsap";
-import { stats, source } from "@/lib/data";
+import { stats, source, countries } from "@/lib/data";
 
 /* Four numbers, straight from X Analytics. They count up once, when they arrive. */
 const pick = [
@@ -48,6 +48,18 @@ export default function Analytics() {
             </div>
           ))}
         </dl>
+        <div className="an-geo">
+          <p className="an-geo-k" data-rv>Top countries</p>
+          <ol className="an-geo-list">
+            {countries.slice(0, 5).map((c) => (
+              <li key={c.code} data-rv>
+                <span className="an-geo-name">{c.name}</span>
+                <span className="an-geo-bar" aria-hidden="true"><i style={{ width: `${(c.share / countries[0].share) * 100}%` }} /></span>
+                <span className="an-geo-pct">{c.share.toFixed(c.share % 1 ? 1 : 0)}%</span>
+              </li>
+            ))}
+          </ol>
+        </div>
         <p className="sx-src" data-rv>Source — {source}</p>
       </div>
     </section>
