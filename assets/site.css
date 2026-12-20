@@ -687,4 +687,18 @@ body.inner footer{margin-top:40px}
   .marq-set[aria-hidden]{display:none}
 }
 
-@media(max-width:389px){.brand b{display:none}}
+.brand b i{font-style:normal;color:var(--spark)}
+/* narrow phones: tighten the top row so the name always fits next to the switch and Hire me */
+@media(max-width:420px){
+  header{padding:0 10px}
+  .nav{gap:6px;padding:6px 6px 6px 10px}
+  .brand{gap:7px}
+  .brand b{font-size:13px}
+  .nav-r{gap:6px}
+  .seg{padding:2px}
+  .seg button{height:27px;padding:0 6px}
+  .seg-t{top:2px;bottom:2px}
+  .cta-sm{padding:8px 12px;font-size:12px}
+  .nav-links{flex-basis:calc(100% + 16px);margin:0 -6px 0 -10px;padding:10px 6px 2px 10px}
+}
+@media(max-width:340px){.brand img{display:none}}
