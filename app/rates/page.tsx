@@ -18,7 +18,7 @@ export default function Page() {
             <span className="mono rc-n">{String(i + 1).padStart(2, "0")}</span>
             <div className="rc-name">
               <h2 className="serif">{s.name}</h2>
-              <p className="mono">{s.tag}{s.featured ? " · most booked" : ""}</p>
+              {(s.tag !== s.name || s.featured) && <p className="mono">{[s.tag !== s.name && s.tag, s.featured && "most booked"].filter(Boolean).join(" · ")}</p>}
             </div>
             <p className="rc-price serif num">{s.priceLabel}{s.unit && <small>{s.unit}</small>}</p>
             <div className="rc-body">

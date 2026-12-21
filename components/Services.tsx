@@ -32,7 +32,7 @@ export function ServiceRows({ id = "svc" }: { id?: string }) {
     if (monthly) parts.push(`$${monthly.price}–${monthly.price2}/mo`);
     if (bundle) parts.push(oneOff || monthly ? "+ launch plan" : "Launch plan, quoted");
     const total = parts.join(" + ").replace("+ + ", "+ ") || "$0";
-    const lines = items.map((s) => `• ${s.name} (${s.tag}) — ${s.price === null ? "quoted" : s.priceLabel + (s.unit ?? "")}`);
+    const lines = items.map((s) => `• ${s.name}${s.tag !== s.name ? ` (${s.tag})` : ""} — ${s.price === null ? "quoted" : s.priceLabel + (s.unit ?? "")}`);
     const text = [
       "Hi Bishal — here's a brief.",
       "",
@@ -70,7 +70,7 @@ export function ServiceRows({ id = "svc" }: { id?: string }) {
                   <span className="mono svc-n">{String(i + 1).padStart(2, "0")}</span>
                   <svg className="svc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[s.icon]}</svg>
                   <span className="svc-name serif">{s.name}</span>
-                  <span className="svc-tag mono">{s.tag}{s.featured ? " · most booked" : ""}</span>
+                  <span className="svc-tag mono">{[s.tag !== s.name && s.tag, s.featured && "most booked"].filter(Boolean).join(" · ")}</span>
                   <span className="svc-price serif num">{s.priceLabel}{s.unit && <small>{s.unit}</small>}</span>
                   <span className="svc-chev" aria-hidden="true"><i /><i /></span>
                 </button>

@@ -173,7 +173,7 @@ export const services: Service[] = [
   },
   {
     id: "repost",
-    name: "AI product promotion",
+    name: "Repost",
     tag: "Repost",
     price: 30,
     priceLabel: "$30",
